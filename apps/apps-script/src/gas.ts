@@ -17,7 +17,18 @@ function ensureSheet(): GoogleAppsScript.Spreadsheet.Sheet {
   return ss.getSheetByName(SHEET_NAME) ?? ss.insertSheet(SHEET_NAME);
 }
 
-function sheetTable(sheet: GoogleAppsScript.Spreadsheet.Sheet): Table {
+export function sheetTable(sheet: GoogleAppsScript.Spreadsheet.Sheet): Table {
+  /** getRange throws outside the sheet's grid, so grow it first (a CSV import is sized to its data). */
+  const fit = (row: number, col: number) => {
+    const rows = sheet.getMaxRows();
+    if (row > rows) sheet.insertRowsAfter(rows, row - rows);
+    const cols = sheet.getMaxColumns();
+    if (col > cols) sheet.insertColumnsAfter(cols, col - cols);
+  };
+  const write = (row: number, cells: Map<number, Cell>) => {
+    cells.forEach((_v, col) => fit(row, col + 1));
+    cells.forEach((v, col) => sheet.getRange(row, col + 1).setValue(v));
+  };
   return {
     getHeaders() {
       const lastCol = sheet.getLastColumn();
@@ -27,18 +38,20 @@ function sheetTable(sheet: GoogleAppsScript.Spreadsheet.Sheet): Table {
     setHeaders(h) {
       // Only the new headers on the right: the existing header cells are left as they are.
       const have = Math.max(sheet.getLastColumn(), 0);
-      if (h.length > have) sheet.getRange(1, have + 1, 1, h.length - have).setValues([h.slice(have)]);
+      if (h.length > have) {
+        fit(1, h.length);
+        sheet.getRange(1, have + 1, 1, h.length - have).setValues([h.slice(have)]);
+      }
     },
     getRows() {
       const values = sheet.getDataRange().getValues() as Cell[][];
       return values.slice(1);
     },
     appendRow(cells) {
-      const row = sheet.getLastRow() + 1;
-      cells.forEach((v, col) => sheet.getRange(row, col + 1).setValue(v));
+      write(sheet.getLastRow() + 1, cells);
     },
     setCells(i, cells) {
-      cells.forEach((v, col) => sheet.getRange(i + 2, col + 1).setValue(v));
+      write(i + 2, cells);
     },
   };
 }
