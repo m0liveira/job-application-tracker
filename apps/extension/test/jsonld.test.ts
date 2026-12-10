@@ -71,4 +71,10 @@ describe('fromJsonLd', () => {
   it('returns {} when nothing is found', () => {
     expect(fromJsonLd(docWith())).toEqual({});
   });
+  it('accepts numeric strings in salaries', () => {
+    const d = docWith(JSON.stringify(posting({ baseSalary: { currency: 'EUR', value: { minValue: '40000', maxValue: '55000.00', unitText: 'YEAR' } } })));
+    expect(fromJsonLd(d).salary_range).toBe('EUR 40,000–55,000 / year');
+    const d2 = docWith(JSON.stringify(posting({ baseSalary: { currency: 'EUR', value: '50000' } })));
+    expect(fromJsonLd(d2).salary_range).toBe('EUR 50,000');
+  });
 });

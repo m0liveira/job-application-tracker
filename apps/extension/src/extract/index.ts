@@ -35,7 +35,8 @@ export function extractJob(doc: Document, url: string, sites: SiteExtractor[] = 
   const out: Extracted = {};
   for (const f of FIELDS) {
     for (const src of sources) {
-      const v = clean(src[f]);
+      const raw: unknown = src[f];
+      const v = clean(typeof raw === 'string' ? raw : '');
       if (v) {
         out[f] = v;
         break;

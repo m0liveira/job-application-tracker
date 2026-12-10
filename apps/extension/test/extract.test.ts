@@ -34,4 +34,9 @@ describe('extractJob', () => {
     const s = site(() => ({ company: 'X' }));
     expect(extractJob(mk('A | B'), 'not a url', [s])).toEqual({ role: 'A' });
   });
+  it('tolerates a non-string field from a site extractor', () => {
+    const d = mk('t', { '@type': 'JobPosting', title: 'Dev', hiringOrganization: 'Y' });
+    const s = site(() => ({ company: 42, role: null, location: {} }) as never);
+    expect(extractJob(d, 'https://x.com/j', [s])).toEqual({ role: 'Dev', company: 'Y' });
+  });
 });

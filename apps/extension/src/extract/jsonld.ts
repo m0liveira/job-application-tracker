@@ -77,7 +77,10 @@ function salaryOf(p: Obj, text: (v: unknown) => string): string {
   if (!isObj(base)) return '';
   const currency = text(base.currency) || text(p.salaryCurrency);
   const v = base.value;
-  const num = (n: unknown): number | undefined => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);
+  const num = (n: unknown): number | undefined => {
+    const x = typeof n === 'string' && n.trim() !== '' ? Number(n) : n;
+    return typeof x === 'number' && Number.isFinite(x) ? x : undefined;
+  };
   const fmt = (n: number) => n.toLocaleString('en-US');
   let min: number | undefined;
   let max: number | undefined;
