@@ -8,7 +8,7 @@ Website: <https://m0liveira.github.io/job-application-tracker/>
 
 ## Setup
 
-About 10 minutes, no coding needed.
+About 10 minutes. Nothing to install or build: you copy a sheet, click through Google's deploy screen and load the extension from a download.
 
 1. **Copy the template sheet.** Open the [template sheet](TEMPLATE_SHEET_URL) and click **Make a copy**.
    <!-- TODO(maintainer): replace TEMPLATE_SHEET_URL with the public "Make a copy" link (https://docs.google.com/spreadsheets/d/<ID>/copy). See "Maintainer: create the public template sheet" in apps/apps-script/README.md. -->
@@ -19,12 +19,10 @@ About 10 minutes, no coding needed.
    Click Deploy and approve access. Google will warn "Google hasn't verified this app". That is expected, because the script is your own copy. Click **Advanced → Go to (project name) (unsafe)**, then Allow.
 3. **Copy the web app URL.** It ends in `/exec`.
 4. **Open the [website](https://m0liveira.github.io/job-application-tracker/)** and paste the URL when it asks.
-5. **Install the extension.** It is not on the Chrome Web Store yet, so you build it once:
-   1. Download or clone this repo.
-   2. Install [Node 22](https://nodejs.org/) and pnpm (`npm i -g pnpm`, or `corepack enable`).
-   3. Run `pnpm i`, then `pnpm --filter @jat/extension build`.
-   4. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `apps/extension/dist`.
-   5. Open the extension and paste the same web app URL.
+5. **Install the extension.** It is not on the Chrome Web Store yet, so you load it yourself:
+   1. Download `job-tracker-extension.zip` from the [latest release](https://github.com/m0liveira/job-application-tracker/releases/latest) and unzip it into a folder you'll keep.
+   2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the unzipped folder.
+   3. Open the extension and paste the same web app URL.
 
 You're done. Open a job posting and click the extension to save it.
 
@@ -32,7 +30,7 @@ You're done. Open a job posting and click the extension to save it.
 
 Use a blank sheet instead.
 
-1. Build the script: `pnpm i && pnpm --filter @jat/apps-script build`. This creates `apps/apps-script/dist/Code.gs`.
+1. Download `Code.gs` from the [latest release](https://github.com/m0liveira/job-application-tracker/releases/latest).
 2. In a blank Google Sheet, open Extensions → Apps Script and paste the contents of `Code.gs` over the existing code. Save.
 3. Pick `setupOrRepair` in the function dropdown and click Run.
 4. Continue from step 2 of Setup above.
@@ -47,7 +45,7 @@ Paste your existing rows under the matching headers on the `Applications` tab, t
 
 When the website says your script is out of date:
 
-1. Get the new `Code.gs` (pull the repo and run `pnpm --filter @jat/apps-script build`) and paste it over the old one in the Apps Script editor. Save.
+1. Download the new `Code.gs` from the [latest release](https://github.com/m0liveira/job-application-tracker/releases/latest) and paste it over the old one in the Apps Script editor. Save.
 2. Click Deploy → Manage deployments → pencil icon → Version: **New version** → Deploy.
 
 Edit the existing deployment rather than creating a new one, so your URL stays the same.
@@ -55,6 +53,8 @@ Edit the existing deployment rather than creating a new one, so your URL stays t
 ## Security
 
 Anyone with this address can read and write your tracker; don't share it. If it leaks, create a new deployment (which gives a new URL) and delete the old one under Manage deployments.
+
+The website keeps the address in this browser's local storage only; it is never sent anywhere but your own script. All GitHub Pages sites on the same `github.io` account share one browser storage origin, so other sites under `m0liveira.github.io` could read it.
 
 ## Supported job sites
 
@@ -79,6 +79,10 @@ pnpm --filter @jat/web build        # build the website
 pnpm --filter @jat/extension build  # build the extension
 pnpm --filter @jat/apps-script build # build dist/Code.gs
 ```
+
+To try the extension from source, build it and load `apps/extension/dist` with **Load unpacked**. To build `Code.gs` yourself, run the apps-script build and use `apps/apps-script/dist/Code.gs`.
+
+Pushing a `v*` tag (for example `git tag v0.2.0 && git push origin v0.2.0`) runs `.github/workflows/release.yml`: it tests, builds, and attaches `job-tracker-extension.zip` and `Code.gs` to a GitHub Release.
 
 The website's Pages build uses `BASE_PATH=/job-application-tracker/`. Pushes to `main` deploy it through `.github/workflows/deploy-web.yml`.
 

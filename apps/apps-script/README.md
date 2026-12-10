@@ -14,6 +14,8 @@ pnpm --filter @jat/apps-script build
 
 This writes `dist/Code.gs` and `dist/appsscript.json`. `dist/` is not committed. `Code.gs` is generated; don't edit it, edit `src/` and rebuild.
 
+Every GitHub Release (pushed `v*` tag) also has the built `Code.gs` attached, so users can download it instead of building.
+
 ## Set up by pasting the script
 
 1. Create a blank Google Sheet.
