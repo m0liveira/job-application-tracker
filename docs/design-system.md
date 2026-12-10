@@ -138,12 +138,15 @@ Recharts accepts CSS variables directly: `fill="var(--ds-color-chart-1)"`.
 │ Location  [Lisbon, PT              ] │
 │ Salary    [EUR 40,000–55,000 / year] │
 │ Applied   [2026-12-10]               │
-│ Link      linkedin.com/jobs/view/12… │  read-only, truncated, title=full
+│ Link      [https://www.linkedin.com/…] │  editable; re-runs the duplicate check
+│ Source    [LinkedIn                ] │  editable, prefilled from the site
 │ Notes     [                        ] │
 ├──────────────────────────────────────┤
 │              [ Cancel ] [ Save  ⏎ ]  │  sticky footer
 └──────────────────────────────────────┘
 ```
+
+Every field is editable (spec: "All are editable"). If the duplicate-check list fails because the script is out of date or the address isn't a Job Tracker web app, a `danger-soft` alert sits above the footer buttons and Save is disabled; when the script can't be opened (`unreachable_script`) the alert shows but Save stays enabled; plain network failures stay silent.
 
 Duplicate state replaces the footer with a `warning` inline banner ("Already in your tracker — applied 2 Dec") and `Save anyway` / `Cancel`. Saved state: a centred check that draws in, "Saved to your tracker", and an `Open dashboard` link.
 

@@ -12,6 +12,8 @@ export interface PopupState {
   /** The matching row when the job is already in the tracker (undefined if the server didn't send it). */
   existing?: Application;
   error: TrackerErrorCode | null;
+  /** Why the duplicate-check list() failed, when that's worth telling (see LIST_ERRORS_SHOWN). */
+  listError: TrackerErrorCode | null;
   /** Whether the last save was forced, so Retry repeats it the same way. */
   force: boolean;
   /** Phase to return to when the setup panel is closed without changes. */
@@ -25,6 +27,7 @@ export type Action =
   | { type: 'connect'; url: string; rows?: Application[] }
   | { type: 'tabLoaded'; draft: Draft }
   | { type: 'rowsLoaded'; rows: Application[] }
+  | { type: 'listFailed'; code: TrackerErrorCode }
   | { type: 'edit'; field: keyof Draft; value: string }
   | { type: 'toggleSaved'; today: string }
   | { type: 'saveStart'; force: boolean }
@@ -37,9 +40,15 @@ export const initialState: PopupState = {
   draft: null,
   rows: null,
   error: null,
+  listError: null,
   force: false,
   resume: null,
 };
+
+/** list() failures the popup shows; others (network, server) stay silent since Save may still work. */
+export const LIST_ERRORS_SHOWN: readonly TrackerErrorCode[] = ['schema_mismatch', 'not_tracker', 'unreachable_script'];
+/** list() failures that mean Save can't work either: the script is old or the address is wrong. */
+export const LIST_ERRORS_BLOCKING: readonly TrackerErrorCode[] = ['schema_mismatch', 'not_tracker'];
 
 /** Only an untouched preview switches to the duplicate notice when the list arrives. */
 function withDuplicateCheck(state: PopupState): PopupState {
@@ -68,9 +77,15 @@ export function reducer(state: PopupState, action: Action): PopupState {
       return withDuplicateCheck({ ...state, phase: 'preview', draft: action.draft });
     case 'rowsLoaded':
       return withDuplicateCheck({ ...state, rows: action.rows });
-    case 'edit':
+    case 'listFailed':
+      return LIST_ERRORS_SHOWN.includes(action.code) ? { ...state, listError: action.code } : state;
+    case 'edit': {
       if (!state.draft) return state;
-      return { ...state, draft: { ...state.draft, [action.field]: action.value } };
+      const next = { ...state, draft: { ...state.draft, [action.field]: action.value } };
+      if (action.field !== 'link' || (state.phase !== 'preview' && state.phase !== 'duplicate')) return next;
+      // A new link gets a fresh duplicate check; the old verdict no longer applies.
+      return withDuplicateCheck({ ...next, phase: 'preview', existing: undefined });
+    }
     case 'toggleSaved':
       if (!state.draft) return state;
       return { ...state, draft: toggleSaved(state.draft, action.today) };

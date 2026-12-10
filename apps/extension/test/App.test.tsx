@@ -150,6 +150,68 @@ describe('App', () => {
     );
   });
 
+  it.each(['schema_mismatch', 'not_tracker'] as const)('shows a %s list failure as a banner and disables Save', async (code) => {
+    const client = fakeClient({ list: vi.fn(async () => { throw new TrackerError(code, 'raw text'); }) });
+    setup({ client });
+    expect(await screen.findByText(TRACKER_ERROR_MESSAGES[code])).toBeTruthy();
+    expect(screen.queryByText('raw text')).toBeNull();
+    expect((screen.getByRole('button', { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByDisplayValue('Acme')).toBeTruthy();
+  });
+
+  it('shows an unreachable_script list failure but still lets Save try', async () => {
+    const client = fakeClient({ list: vi.fn(async () => { throw new TrackerError('unreachable_script'); }) });
+    const { user } = setup({ client });
+    expect(await screen.findByText(TRACKER_ERROR_MESSAGES.unreachable_script)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => expect(client.add).toHaveBeenCalled());
+  });
+
+  it('keeps a network list failure silent and non-blocking', async () => {
+    const client = fakeClient({ list: vi.fn(async () => { throw new TrackerError('network'); }) });
+    const { user } = setup({ client });
+    await screen.findByDisplayValue('Acme');
+    await waitFor(() => expect(client.list).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => expect(client.add).toHaveBeenCalled());
+  });
+
+  it('lets the link and source be edited and saves them', async () => {
+    const { user, client } = setup();
+    const link = (await screen.findByLabelText('Link')) as HTMLInputElement;
+    expect(link.value).toBe('https://www.linkedin.com/jobs/view/123/');
+    const source = screen.getByLabelText('Source') as HTMLInputElement;
+    expect(source.value).toBe('LinkedIn');
+    await user.clear(link);
+    await user.type(link, 'https://jobs.lever.co/acme/9?utm_source=x');
+    await user.clear(source);
+    await user.type(source, 'Referral');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() =>
+      expect(client.add).toHaveBeenCalledWith(
+        expect.objectContaining({ link: 'https://jobs.lever.co/acme/9', source: 'Referral' }),
+        undefined,
+      ),
+    );
+  });
+
+  it('re-runs the duplicate check when the link is edited', async () => {
+    const existing = row({ link: 'https://jobs.lever.co/acme/9' });
+    const client = fakeClient({ list: vi.fn(async () => [existing]) });
+    const { user } = setup({ client });
+    const link = (await screen.findByLabelText('Link')) as HTMLInputElement;
+    await waitFor(() => expect(client.list).toHaveBeenCalled());
+    expect(screen.queryByText(/already in your tracker/i)).toBeNull();
+    await user.clear(link);
+    await user.type(link, 'https://jobs.lever.co/acme/9?lever-source=x');
+    expect(await screen.findByText(/already in your tracker/i)).toBeTruthy();
+    await user.clear(link);
+    await user.type(link, 'https://jobs.lever.co/acme/10');
+    await waitFor(() => expect(screen.queryByText(/already in your tracker/i)).toBeNull());
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeTruthy();
+  });
+
   it('closes the window on Escape', async () => {
     const { user, deps } = setup();
     await screen.findByDisplayValue('Acme');

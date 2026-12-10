@@ -102,14 +102,36 @@ export function Preview({ draft, onEdit, onToggle }: PreviewProps) {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-[--spacing(20)_minmax(0,1fr)] items-center gap-x-3">
-        <span className="text-sm font-medium text-muted-foreground">Link</span>
-        <span
-          title={draft.link}
-          className="truncate py-2 text-sm text-muted-foreground"
-        >
-          {draft.link.replace(/^https?:\/\/(www\.)?/, '') || 'No link on this page'}
-        </span>
+      <div className="mt-3">
+        <FieldRow id="f-link" label="Link">
+          {/* Text, not type=url: a half-typed address must not block Save with a browser popup. */}
+          <input
+            id="f-link"
+            className={`${INPUT} text-sm`}
+            value={draft.link}
+            placeholder="Add link"
+            title={draft.link || undefined}
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => onEdit('link', e.target.value)}
+          />
+        </FieldRow>
+      </div>
+
+      <div className="mt-3">
+        <FieldRow id="f-source" label="Source">
+          <input
+            id="f-source"
+            className={INPUT}
+            value={draft.source}
+            placeholder="Add source"
+            title={draft.source || undefined}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => onEdit('source', e.target.value)}
+          />
+        </FieldRow>
       </div>
 
       <div className="mt-3">

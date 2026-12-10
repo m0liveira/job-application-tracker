@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, type FormEvent } from 'react';
 import { CircleAlert, CornerDownLeft, RotateCw } from 'lucide-react';
-import { todayISO, TrackerError, TRACKER_ERROR_MESSAGES } from '@jat/shared';
+import { canonicalizeLink, todayISO, TrackerError, TRACKER_ERROR_MESSAGES } from '@jat/shared';
 import type { Application, TrackerClient } from '@jat/shared';
 import type { Extracted } from '../extract/index';
 import { buildDraft } from './draft';
-import { initialState, reducer } from './state';
+import { initialState, LIST_ERRORS_BLOCKING, reducer } from './state';
 import { DuplicateNotice } from './components/DuplicateNotice';
 import { Header } from './components/Header';
 import { Preview } from './components/Preview';
@@ -39,7 +39,12 @@ export function App({ deps }: { deps: PopupDeps }) {
       const c = deps.makeClient(url);
       client.current = c;
       dispatch({ type: 'connect', url, rows });
-      if (!rows) c.list().then((r) => dispatch({ type: 'rowsLoaded', rows: r }), () => {});
+      if (!rows) {
+        c.list().then(
+          (r) => dispatch({ type: 'rowsLoaded', rows: r }),
+          (err) => dispatch({ type: 'listFailed', code: err instanceof TrackerError ? err.code : 'server' }),
+        );
+      }
       deps
         .getTabInfo()
         .catch((): TabInfo => ({ url: '', extracted: null }))
@@ -70,11 +75,14 @@ export function App({ deps }: { deps: PopupDeps }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // An old script or a wrong address can't take a save either: say so up front and don't try.
+  const blocked = state.listError !== null && LIST_ERRORS_BLOCKING.includes(state.listError);
+
   async function save(force: boolean) {
-    if (!draft || !client.current) return;
+    if (!draft || !client.current || blocked) return;
     dispatch({ type: 'saveStart', force });
     try {
-      await client.current.add(draft, force ? { force: true } : undefined);
+      await client.current.add({ ...draft, link: canonicalizeLink(draft.link) }, force ? { force: true } : undefined);
       dispatch({ type: 'saveOk' });
     } catch (err) {
       const e = err instanceof TrackerError ? err : new TrackerError('server');
@@ -89,6 +97,7 @@ export function App({ deps }: { deps: PopupDeps }) {
   }
 
   const saving = phase === 'saving';
+  const alert = (phase === 'error' && state.error) || state.listError;
   const showDuplicate = phase === 'duplicate' || (saving && state.force);
 
   return (
@@ -130,10 +139,10 @@ export function App({ deps }: { deps: PopupDeps }) {
           </div>
 
           <footer className="flex shrink-0 flex-col gap-3 border-t border-border px-4 py-3">
-            {phase === 'error' && state.error && (
+            {alert && (
               <div role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-pretty text-danger">
                 <CircleAlert {...ICON} className="mt-0.5 shrink-0" />
-                <p>{TRACKER_ERROR_MESSAGES[state.error]}</p>
+                <p>{TRACKER_ERROR_MESSAGES[alert]}</p>
               </div>
             )}
             {showDuplicate ? (
@@ -148,11 +157,11 @@ export function App({ deps }: { deps: PopupDeps }) {
               <div className="flex justify-end gap-2">
                 <Button onClick={close}>Cancel</Button>
                 {phase === 'error' ? (
-                  <Button type="submit" variant="primary" icon={<RotateCw {...ICON} />}>
+                  <Button type="submit" variant="primary" disabled={blocked} icon={<RotateCw {...ICON} />}>
                     Retry
                   </Button>
                 ) : (
-                  <Button type="submit" variant="primary" loading={saving}>
+                  <Button type="submit" variant="primary" disabled={blocked} loading={saving}>
                     Save
                     <kbd aria-hidden className="-mr-1 inline-flex items-center opacity-70">
                       <CornerDownLeft {...ICON} size={14} />
