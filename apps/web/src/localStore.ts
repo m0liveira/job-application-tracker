@@ -22,8 +22,11 @@ function readRaw(key: string): string | null {
 export function createLocalStore<T>(key: string, parse: (raw: string | null) => T, serialize: (value: T) => string): LocalStore<T> {
   const listeners = new Set<() => void>();
   let cache: { raw: string | null; value: T } | null = null;
+  // Set when a write fails (blocked storage, quota): this page view keeps using the value.
+  let memory: { value: T } | null = null;
 
   const get = () => {
+    if (memory) return memory.value;
     const raw = readRaw(key);
     if (!cache || cache.raw !== raw) cache = { raw, value: parse(raw) };
     return cache.value;
@@ -32,9 +35,9 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
   const set = (value: T) => {
     try {
       localStorage.setItem(key, serialize(value));
+      memory = null;
     } catch {
-      // Nothing to do: the value still applies for this page view.
-      cache = { raw: serialize(value), value };
+      memory = { value };
     }
     listeners.forEach((l) => l());
   };

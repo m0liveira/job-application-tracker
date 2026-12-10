@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, useSettings } from '../src/settings';
 
@@ -46,5 +46,39 @@ describe('settings', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: 'jat.settings' }));
     });
     expect(result.current[0]).toEqual({ webAppUrl: URL_OK, ghostedAfterDays: 9 });
+  });
+
+  it('keeps saved settings in memory when storage is blocked', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    try {
+      expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+      saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 12 });
+      expect(loadSettings()).toEqual({ webAppUrl: URL_OK, ghostedAfterDays: 12 });
+    } finally {
+      setItem.mockRestore();
+      getItem.mockRestore();
+    }
+    // Once storage works again, a successful write takes over from the in-memory value.
+    saveSettings({ webAppUrl: null, ghostedAfterDays: 21 });
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('keeps the new value in memory when a write fails but reads still work (quota)', () => {
+    saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 30 });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    try {
+      saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 7 });
+      expect(loadSettings().ghostedAfterDays).toBe(7);
+    } finally {
+      setItem.mockRestore();
+    }
+    saveSettings({ webAppUrl: null, ghostedAfterDays: 21 });
   });
 });
