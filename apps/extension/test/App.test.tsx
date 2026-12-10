@@ -66,6 +66,16 @@ describe('App', () => {
     expect(makeClient).not.toHaveBeenCalled();
   });
 
+  it('shows the unreachable_script message when the script cannot be opened', async () => {
+    const fetchImpl = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    const { user } = setup({ stored: null, makeClient: vi.fn((url: string) => createClient(url, fetchImpl)) });
+    await user.type(await screen.findByLabelText(/web app url/i), URL_OK);
+    await user.click(screen.getByRole('button', { name: /test connection/i }));
+    expect(await screen.findByText(TRACKER_ERROR_MESSAGES.unreachable_script)).toBeTruthy();
+  });
+
   it('saves the URL after a successful test connection and continues to the preview', async () => {
     const { user, deps, client } = setup({ stored: null });
     await user.type(await screen.findByLabelText(/web app url/i), URL_OK);

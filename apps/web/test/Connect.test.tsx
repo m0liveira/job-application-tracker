@@ -43,6 +43,17 @@ describe('Connect', () => {
     expect(loadSettings().webAppUrl).toBeNull();
   });
 
+  it('shows the unreachable_script message when the browser cannot open the script', async () => {
+    const fetchImpl = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    const { user, input } = setup(vi.fn((url: string) => createClient(url, fetchImpl)));
+    await user.type(input, URL_OK);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(TRACKER_ERROR_MESSAGES.unreachable_script)).toBeTruthy();
+    expect(screen.queryByText(/Failed to fetch/)).toBeNull();
+  });
+
   it('saves the settings after a successful list()', async () => {
     saveSettings({ webAppUrl: null, ghostedAfterDays: 30 });
     const client = fakeClient();

@@ -3,6 +3,7 @@ import type { Application, EditableField, NewApplication } from './schema';
 
 export type TrackerErrorCode =
   | 'network'
+  | 'unreachable_script'
   | 'not_tracker'
   | 'schema_mismatch'
   | 'duplicate'
@@ -24,6 +25,8 @@ export class TrackerError extends Error {
 
 export const TRACKER_ERROR_MESSAGES: Record<TrackerErrorCode, string> = {
   network: "Couldn't reach your sheet. Check your connection and try again.",
+  unreachable_script:
+    "Couldn't open your tracker script. Check “Who has access” is set to Anyone and that you're using the latest /exec address.",
   not_tracker:
     "This address isn't a Job Tracker web app. Copy the Web app URL from Deploy → Manage deployments.",
   schema_mismatch: "Your sheet's script is out of date. Follow the update steps in the README.",
@@ -55,13 +58,23 @@ export interface TrackerClient {
 
 const SERVER_CODES = ['duplicate', 'not_found', 'bad_request'] as const;
 
+const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+/**
+ * A rejected fetch while online, on a real web app address, almost always means Google answered with a
+ * login page or a 404 that the browser blocked (CORS): the access setting or the deployment is wrong.
+ */
+function unreachableCode(e: unknown, input: string): TrackerErrorCode {
+  return e instanceof TypeError && !isOffline() && isWebAppUrl(input) ? 'unreachable_script' : 'network';
+}
+
 async function send(fetchImpl: typeof fetch, input: string, init?: RequestInit): Promise<unknown> {
   let text: string;
   try {
     const res = await fetchImpl(input, init);
     text = await res.text();
-  } catch {
-    throw new TrackerError('network');
+  } catch (e) {
+    throw new TrackerError(unreachableCode(e, input));
   }
   let body: unknown;
   try {

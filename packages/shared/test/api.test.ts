@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createClient, isWebAppUrl, TrackerError, TRACKER_ERROR_MESSAGES } from '../src/api';
 import { app } from './fixtures';
 
@@ -47,11 +47,36 @@ describe('createClient', () => {
     expect(await codeOf(createClient(URL_, f.impl).list())).toBe('not_tracker');
   });
 
-  it('maps fetch rejection to network', async () => {
+  it('maps fetch rejection on a web app address to unreachable_script', async () => {
     const impl = (async () => {
       throw new TypeError('Failed to fetch');
     }) as unknown as typeof fetch;
-    expect(await codeOf(createClient(URL_, impl).list())).toBe('network');
+    expect(await codeOf(createClient(URL_, impl).list())).toBe('unreachable_script');
+    expect(await codeOf(createClient(URL_, impl).add({} as any))).toBe('unreachable_script');
+  });
+
+  it('maps fetch rejection to network when the browser is offline', async () => {
+    const impl = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    vi.stubGlobal('navigator', { onLine: false });
+    try {
+      expect(await codeOf(createClient(URL_, impl).list())).toBe('network');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('maps fetch rejection on a non web app address to network', async () => {
+    const impl = (async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    expect(await codeOf(createClient('https://example.com/x', impl).list())).toBe('network');
+  });
+
+  it('has a friendly unreachable_script message', () => {
+    expect(TRACKER_ERROR_MESSAGES.unreachable_script).toMatch(/Who has access/);
+    expect(TRACKER_ERROR_MESSAGES.unreachable_script).toMatch(/\/exec/);
   });
 
   it('add POSTs text/plain with the JSON body', async () => {
