@@ -42,8 +42,9 @@ Users who open that link get their own copy of the sheet with the script attache
 
 ## Updating
 
-1. Rebuild and paste the new `dist/Code.gs` over the old one in the Apps Script editor, then save.
+1. Download the new `Code.gs` from the latest GitHub Release (or rebuild `dist/Code.gs`) and paste it over the old one in the Apps Script editor, then save.
 2. Deploy → Manage deployments → pencil icon on your deployment → Version: New version → Deploy.
+3. Reload the sheet and choose Job Tracker → Set up / repair (or run `setupOrRepair`). This adds any new columns and applies the current date format. A sheet set up by an older version keeps its date columns as plain text until you do.
 
 Editing the existing deployment keeps the same URL. Creating a new deployment gives a new URL.
 

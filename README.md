@@ -47,6 +47,7 @@ When the website says your script is out of date:
 
 1. Download the new `Code.gs` from the [latest release](https://github.com/m0liveira/job-application-tracker/releases/latest) and paste it over the old one in the Apps Script editor. Save.
 2. Click Deploy → Manage deployments → pencil icon → Version: **New version** → Deploy.
+3. Back in the sheet, reload it and choose **Job Tracker → Set up / repair**. This brings the sheet's columns and date formats up to date.
 
 Edit the existing deployment rather than creating a new one, so your URL stays the same.
 
