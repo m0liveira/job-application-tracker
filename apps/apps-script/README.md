@@ -2,7 +2,9 @@
 
 A single Google Apps Script file (`Code.gs`) that turns a Google Sheet into the tracker's backend. It exposes the sheet as a small JSON web app that the browser extension and the website talk to. The data stays in your own Google account.
 
-The sheet's own time zone (File → Settings → Time zone) is what the script uses for dates, which are stored as `YYYY-MM-DD` text.
+The sheet's own time zone (File → Settings → Time zone) is what the script uses for dates. The date columns are real dates shown as `YYYY-MM-DD`; a date you type in your own format (for example `10/12/2026`, read in the sheet's locale under File → Settings) becomes a date too. A date cell Sheets couldn't read as a date counts as blank in the dashboard.
+
+The script never rewrites columns it doesn't change, so you can add your own columns, formulas and `HYPERLINK`s next to the tracker's. Text starting with `=`, `+`, `-` or `@` is stored with a leading apostrophe so it never runs as a formula. Rows you type or paste in the sheet get their own `id` the next time the tracker loads (or right away, when the edit allows it).
 
 ## Build
 

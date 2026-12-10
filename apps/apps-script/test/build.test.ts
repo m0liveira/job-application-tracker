@@ -24,6 +24,10 @@ describe('build', () => {
     expect(src).not.toMatch(/^\s*export\s/m);
   });
 
+  it('uses no browser-only globals (Apps Script has no URL or navigator)', () => {
+    expect(code()).not.toMatch(/new URL\(|URLSearchParams|navigator\./);
+  });
+
   it('copies the manifest', () => {
     const m = JSON.parse(readFileSync(resolve(root, 'dist/appsscript.json'), 'utf8'));
     expect(m.runtimeVersion).toBe('V8');

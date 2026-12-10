@@ -1,6 +1,5 @@
-import { COLUMNS } from '@jat/shared';
 import {
-  handleGet, handlePost, onStatusEdited, repair,
+  ensureReady, handleGet, handlePost, onRowsEdited, repair,
   type Cell, type Deps, type Response, type Table,
 } from './core';
 
@@ -26,24 +25,33 @@ function sheetTable(sheet: GoogleAppsScript.Spreadsheet.Sheet): Table {
       return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map((h) => String(h));
     },
     setHeaders(h) {
-      if (h.length > 0) sheet.getRange(1, 1, 1, h.length).setValues([h]);
+      // Only the new headers on the right: the existing header cells are left as they are.
+      const have = Math.max(sheet.getLastColumn(), 0);
+      if (h.length > have) sheet.getRange(1, have + 1, 1, h.length - have).setValues([h.slice(have)]);
     },
     getRows() {
       const values = sheet.getDataRange().getValues() as Cell[][];
       return values.slice(1);
     },
-    appendRow(v) {
-      sheet.appendRow(v);
+    appendRow(cells) {
+      const row = sheet.getLastRow() + 1;
+      cells.forEach((v, col) => sheet.getRange(row, col + 1).setValue(v));
     },
-    setRow(i, v) {
-      sheet.getRange(i + 2, 1, 1, v.length).setValues([v]);
+    setCells(i, cells) {
+      cells.forEach((v, col) => sheet.getRange(i + 2, col + 1).setValue(v));
     },
   };
 }
 
-function ensureColumns(t: Table): void {
-  const have = t.getHeaders().map((h) => h.trim());
-  if (COLUMNS.some((c) => !have.includes(c))) repair(t, deps);
+/** Runs `fn` holding the script lock, so two requests never assign ids or append rows at once. */
+function locked<T>(fn: () => T): T {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function json(r: Response): GoogleAppsScript.Content.TextOutput {
@@ -56,9 +64,13 @@ function serverError(err: unknown): Response {
 
 export function doGet(e: GoogleAppsScript.Events.DoGet) {
   try {
-    const t = sheetTable(ensureSheet());
-    ensureColumns(t);
-    return json(handleGet(t, (e && e.parameter) || {}, deps));
+    return json(
+      locked(() => {
+        const t = sheetTable(ensureSheet());
+        ensureReady(t, deps);
+        return handleGet(t, (e && e.parameter) || {}, deps);
+      }),
+    );
   } catch (err) {
     return json(serverError(err));
   }
@@ -66,16 +78,14 @@ export function doGet(e: GoogleAppsScript.Events.DoGet) {
 
 export function doPost(e: GoogleAppsScript.Events.DoPost) {
   try {
-    const lock = LockService.getScriptLock();
-    lock.waitLock(10000);
-    try {
-      const t = sheetTable(ensureSheet());
-      ensureColumns(t);
-      const body = e && e.postData ? e.postData.contents : '';
-      return json(handlePost(t, body, deps));
-    } finally {
-      lock.releaseLock();
-    }
+    return json(
+      locked(() => {
+        const t = sheetTable(ensureSheet());
+        ensureReady(t, deps);
+        const body = e && e.postData ? e.postData.contents : '';
+        return handlePost(t, body, deps);
+      }),
+    );
   } catch (err) {
     return json(serverError(err));
   }
@@ -91,28 +101,49 @@ export function onOpen(): void {
 export function setupOrRepair(): void {
   const sheet = ensureSheet();
   const t = sheetTable(sheet);
-  repair(t, deps);
+  locked(() => repair(t, deps));
+  // Date columns use a date format, not plain text: a date typed in the sheet's locale
+  // (10/12/2026) becomes a real date, which the script reads back as YYYY-MM-DD.
   const headers = t.getHeaders().map((h) => h.trim());
+  const rows = sheet.getMaxRows() - 1;
   for (const name of DATE_COLUMNS) {
     const col = headers.indexOf(name) + 1;
-    if (col > 0) sheet.getRange(1, col, sheet.getMaxRows(), 1).setNumberFormat('@');
+    if (col > 0 && rows > 0) sheet.getRange(2, col, rows, 1).setNumberFormat('yyyy-mm-dd');
   }
   SpreadsheetApp.getActive().toast('Job Tracker is ready');
 }
 
+/** The script lock if it can be had quickly, else null (a simple trigger must not hang). */
+function tryLock(): GoogleAppsScript.Lock.Lock | null {
+  try {
+    const lock = LockService.getScriptLock();
+    return lock.tryLock(2000) ? lock : null;
+  } catch {
+    return null;
+  }
+}
+
 export function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit): void {
   if (!e || !e.range) return;
-  const sheet = e.range.getSheet();
+  const range = e.range;
+  const sheet = range.getSheet();
   if (sheet.getName() !== SHEET_NAME) return;
   const t = sheetTable(sheet);
   const headers = t.getHeaders().map((h) => h.trim());
   const statusCol = headers.indexOf('status') + 1;
-  if (statusCol < 1) return;
-  const range = e.range;
   const firstCol = range.getColumn();
   const lastCol = firstCol + range.getNumColumns() - 1;
-  if (statusCol < firstCol || statusCol > lastCol) return;
   const firstRow = Math.max(range.getRow(), 2);
   const lastRow = range.getRow() + range.getNumRows() - 1;
-  for (let r = firstRow; r <= lastRow; r++) onStatusEdited(t, r - 2, deps);
+  if (lastRow < 2) return;
+  const rows: number[] = [];
+  for (let r = firstRow; r <= lastRow; r++) rows.push(r - 2);
+  const status = statusCol >= firstCol && statusCol <= lastCol;
+  // Typed or pasted rows get their id now; without the lock the next request does it instead.
+  const lock = tryLock();
+  try {
+    onRowsEdited(t, { rows, status, ids: lock !== null }, deps);
+  } finally {
+    if (lock) lock.releaseLock();
+  }
 }
