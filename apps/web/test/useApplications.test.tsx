@@ -6,7 +6,7 @@ import { TrackerError, type Application, type TrackerClient } from '@jat/shared'
 import { App } from '../src/App';
 import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider, useClient } from '../src/data/ClientContext';
-import { useApplications } from '../src/data/useApplications';
+import { canEdit, useApplications } from '../src/data/useApplications';
 import { saveSettings } from '../src/settings';
 
 const URL_OK = 'https://script.google.com/macros/s/abc/exec';
@@ -48,6 +48,22 @@ describe('useApplications', () => {
     expect(result.current.rows.map((r) => r.id)).toEqual(['a', 'b']);
     expect(result.current.initialLoad).toBe(false);
     expect(result.current.error).toBeNull();
+  });
+
+  it('never collapses rows without a unique id, and refuses to edit them without a call', async () => {
+    const client = fake([row('', { company: 'One' }), row('', { company: 'Two' }), row('a'), row('a', { company: 'Copy' })]);
+    const { result } = setup(client);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const rows = result.current.rows;
+    expect(rows.map((r) => r.company)).toEqual(['One', 'Two', 'Co a', 'Copy']);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(4);
+    expect(rows[2].id).toBe('a');
+    expect(rows.map(canEdit)).toEqual([false, false, true, false]);
+    await act(async () => {
+      await expect(result.current.edit(rows[3].id, { kind: 'setStatus', status: 'Offer' })).rejects.toMatchObject({ code: 'not_found' });
+    });
+    expect(client.update).not.toHaveBeenCalled();
+    expect(result.current.rows[2].status).toBe('Applied');
   });
 
   it('exposes a schema_mismatch on load and ends initialLoad', async () => {

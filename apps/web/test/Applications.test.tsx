@@ -143,6 +143,23 @@ describe('Applications', () => {
     expect(await screen.findByText('Save your first application with the browser extension')).toBeTruthy();
   });
 
+  it('renders rows without a unique id each with their own data, and keeps them read-only', async () => {
+    const client = fakeClient([
+      app({ id: '', company: 'Typed One', role: 'Dev', date_applied: '2026-12-03' }),
+      app({ id: '', company: 'Typed Two', role: 'QA', date_applied: '2026-12-02' }),
+      app({ id: 'X', company: 'Original', role: 'SRE', date_applied: '2026-12-01' }),
+      app({ id: 'X', company: 'Pasted copy', role: 'SRE', date_applied: '2026-11-30' }),
+    ]);
+    renderAt('#/applications', client);
+    await table();
+    expect(companies()).toEqual(['Typed One', 'Typed Two', 'Original', 'Pasted copy']);
+    expect(screen.getByText('QA')).toBeTruthy();
+    for (const name of ['Typed One', 'Typed Two', 'Pasted copy']) {
+      expect((screen.getByRole('button', { name: new RegExp(`Actions for ${name}`) }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole('button', { name: 'Actions for Original' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('changes status through RowActions, which calls edit', async () => {
     const client = renderAt('#/applications');
     await table();

@@ -4,6 +4,7 @@ import type { Application, EditAction } from '@jat/shared';
 import { IconButton } from './ui/Button';
 import { ICON } from './ui/icon';
 import { Menu, type MenuItem } from './ui/Menu';
+import { canEdit } from '../data/useApplications';
 import { ActionPopover } from './rowActions/ActionPopover';
 import { FollowUpPanel, ReplyPanel, StageNotesPanel, StatusPanel, type PanelProps } from './rowActions/Panels';
 
@@ -46,6 +47,15 @@ export function RowActions({ row, onEdit }: RowActionsProps) {
   ];
 
   const open = panel && PANELS[panel];
+
+  if (!canEdit(row)) {
+    // A row typed or pasted in the sheet has no id of its own yet: editing it could hit another row.
+    return (
+      <IconButton label={`Actions for ${name} unavailable until you refresh`} disabled>
+        <Ellipsis {...ICON} />
+      </IconButton>
+    );
+  }
 
   return (
     <div className="relative inline-flex">

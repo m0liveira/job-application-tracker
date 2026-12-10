@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties } from 'react';
 import { daysBetween, daysWaiting, type Application, type EditAction } from '@jat/shared';
+import { canEdit } from '../../data/useApplications';
 import { RowActions } from '../RowActions';
 import { useRollbackFlash } from '../rowActions/useEditFeedback';
 import { Button } from '../ui/Button';
@@ -73,7 +74,7 @@ export function AttentionRow({ kind, row, today, ghostedAfterDays, onEdit, flash
           {kind === 'followUp' && <StatusBadge status={row.status} className="max-sm:hidden" />}
           <Meta kind={kind} row={row} today={today} ghostedAfterDays={ghostedAfterDays} />
           {kind === 'saved' && (
-            <Button size="sm" onClick={() => edit({ kind: 'markApplied' })}>
+            <Button size="sm" disabled={!canEdit(row)} onClick={() => edit({ kind: 'markApplied' })}>
               Mark as applied
             </Button>
           )}

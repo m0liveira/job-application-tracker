@@ -37,6 +37,25 @@ export function useApplications(): ApplicationsApi {
   return api;
 }
 
+/** Stand-in id for a row whose sheet id is blank or repeats an earlier row's (typed or pasted by hand). */
+const UNSAVED_PREFIX = 'unsaved:';
+
+/** False for a row the sheet hasn't given its own id yet: it shows, but can't be edited until a refresh. */
+export const canEdit = (row: Application): boolean => !row.id.startsWith(UNSAVED_PREFIX);
+
+/**
+ * Rows whose id is blank or already used keep their place with a stable stand-in id (by position),
+ * so React keys stay unique and no row is ever merged into another.
+ */
+function withUniqueIds(rows: Application[]): Application[] {
+  const seen = new Set<string>();
+  return rows.map((r, i) => {
+    if (r.id === '' || seen.has(r.id) || !canEdit(r)) return { ...r, id: `${UNSAVED_PREFIX}${i}` };
+    seen.add(r.id);
+    return r;
+  });
+}
+
 const toTrackerError = (e: unknown): TrackerError =>
   e instanceof TrackerError ? e : new TrackerError('server', e instanceof Error ? e.message : undefined);
 
@@ -70,9 +89,9 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
     const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      const next = await client.list();
+      const next = withUniqueIds(await client.list());
       if (seq !== loadSeq.current) return;
-      bases.current = new Map(next.map((r) => [r.id, r]));
+      bases.current = new Map(next.filter(canEdit).map((r) => [r.id, r]));
       // Keep in-flight optimistic edits visible over the fresh data.
       show(() => next.map((r) => overlay(r.id) ?? r));
       setError(null);
@@ -104,7 +123,7 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
   const edit = useCallback(
     async (id: string, action: EditAction) => {
       const current = rowsRef.current.find((r) => r.id === id);
-      if (!current) {
+      if (!current || !canEdit(current)) {
         const err = new TrackerError('not_found');
         setError(err);
         throw err;
