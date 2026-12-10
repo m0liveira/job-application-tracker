@@ -1,6 +1,6 @@
 import { PROGRESSION, TERMINAL_STATUSES } from './schema';
 import type { Application, Status } from './schema';
-import { daysBetween, isoWeekKey, lastNWeekKeys } from './dates';
+import { daysBetween, isISODate, isoWeekKey, lastNWeekKeys } from './dates';
 
 export interface Stats {
   total: number;
@@ -20,7 +20,8 @@ const APPLIED_INDEX = PROGRESSION.indexOf('Applied');
 const MIN_SOURCE_COUNT = 3;
 const WEEKS = 12;
 
-const isBlank = (s: string | undefined | null): boolean => !s || !s.trim();
+/** A date cell that isn't a real YYYY-MM-DD (blank, or typed by hand as 10/12/2026) counts as blank. */
+const noDate = (s: string | undefined | null): boolean => !s || !isISODate(s);
 
 /** Index of furthest_status in PROGRESSION; blank or invalid counts as reaching Applied. */
 function furthestIndex(row: Application): number {
@@ -29,7 +30,7 @@ function furthestIndex(row: Application): number {
 
 export function isResponded(row: Application): boolean {
   return (
-    !isBlank(row.reply_date) ||
+    !noDate(row.reply_date) ||
     row.status === 'Rejected' ||
     PROGRESSION.indexOf(row.furthest_status) > APPLIED_INDEX
   );
@@ -48,21 +49,20 @@ export function computeStats(rows: Application[], opts: { today: string; ghosted
   const responded = active.filter(isResponded).length;
 
   const replyDays = active
-    .filter((r) => !isBlank(r.date_applied) && !isBlank(r.reply_date))
-    .map((r) => daysBetween(r.date_applied, r.reply_date))
-    .filter((n) => Number.isFinite(n));
+    .filter((r) => !noDate(r.date_applied) && !noDate(r.reply_date))
+    .map((r) => daysBetween(r.date_applied, r.reply_date));
 
   const ghosted = active.filter(
     (r) =>
       r.status === 'Applied' &&
-      isBlank(r.reply_date) &&
-      !isBlank(r.date_applied) &&
+      noDate(r.reply_date) &&
+      !noDate(r.date_applied) &&
       daysBetween(r.date_applied, opts.today) > opts.ghostedAfterDays,
   ).length;
 
   const weekCounts = new Map(lastNWeekKeys(WEEKS, opts.today).map((w) => [w, 0]));
   for (const r of active) {
-    if (isBlank(r.date_applied)) continue;
+    if (noDate(r.date_applied)) continue;
     const key = isoWeekKey(r.date_applied);
     if (weekCounts.has(key)) weekCounts.set(key, weekCounts.get(key)! + 1);
   }
@@ -101,13 +101,13 @@ export function computeStats(rows: Application[], opts: { today: string; ghosted
 
 export function followUpsDue(rows: Application[], today: string): Application[] {
   return rows
-    .filter((r) => !TERMINAL_STATUSES.includes(r.status) && !isBlank(r.follow_up_date) && r.follow_up_date <= today)
+    .filter((r) => !TERMINAL_STATUSES.includes(r.status) && !noDate(r.follow_up_date) && r.follow_up_date <= today)
     .sort((a, b) => a.follow_up_date.localeCompare(b.follow_up_date));
 }
 
 export function awaitingReply(rows: Application[]): Application[] {
   return rows
-    .filter((r) => r.status === 'Applied' && isBlank(r.reply_date) && !isBlank(r.date_applied))
+    .filter((r) => r.status === 'Applied' && noDate(r.reply_date) && !noDate(r.date_applied))
     .sort((a, b) => a.date_applied.localeCompare(b.date_applied));
 }
 
@@ -115,6 +115,7 @@ export function savedToApply(rows: Application[]): Application[] {
   return rows.filter((r) => r.status === 'Saved').reverse();
 }
 
+/** Days since the application was sent; 0 when it has no ISO date_applied. */
 export function daysWaiting(row: Application, today: string): number {
   return daysBetween(row.date_applied, today);
 }

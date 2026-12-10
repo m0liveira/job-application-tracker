@@ -18,8 +18,15 @@ export function todayISO(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Whole days from one ISO date to another (UTC midnight, so DST-safe). */
+/** True only for a real calendar date written as YYYY-MM-DD (what the sheet stores). */
+export function isISODate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  return formatUTC(parseUTC(s)) === s;
+}
+
+/** Whole days from one ISO date to another (UTC midnight, so DST-safe). 0 if either is not an ISO date. */
 export function daysBetween(fromISO: string, toISO: string): number {
+  if (!isISODate(fromISO) || !isISODate(toISO)) return 0;
   return Math.round((parseUTC(toISO).getTime() - parseUTC(fromISO).getTime()) / DAY_MS);
 }
 

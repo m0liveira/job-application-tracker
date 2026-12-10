@@ -65,6 +65,23 @@ describe('computeStats', () => {
     expect(s.perWeek.reduce((n, w) => n + w.count, 0)).toBe(1);
   });
 
+  it('treats non-ISO dates such as 10/12/2026 as blank, never NaN', () => {
+    const typed = '10/12/2026';
+    const s = computeStats(
+      [
+        app({ id: 'x', date_applied: typed, reply_date: '2026-12-01' }),
+        app({ id: 'y', date_applied: '2026-11-01', reply_date: typed }),
+        app({ id: 'z', date_applied: typed }),
+      ],
+      opts,
+    );
+    expect(s.medianDaysToReply).toBeNull();
+    expect(s.ghosted).toBe(1); // only y, whose typed reply date counts as no reply
+    expect(s.responded).toBe(1); // x has an ISO reply date
+    expect(s.perWeek.reduce((n, w) => n + w.count, 0)).toBe(1); // only y's ISO date is bucketed
+    expect(JSON.stringify(s)).not.toContain('NaN');
+  });
+
   it('counts Screening and Interviewing as active interviews', () => {
     const s = computeStats(
       [
@@ -97,6 +114,14 @@ describe('lists', () => {
       app({ id: 'future', follow_up_date: '2026-12-11' }),
     ];
     expect(followUpsDue(r, '2026-12-10').map((x) => x.id)).toEqual(['a', 'b']);
+  });
+  it('skips non-ISO dates in followUpsDue and awaitingReply, and daysWaiting is never NaN', () => {
+    const typed = '10/12/2026';
+    expect(followUpsDue([app({ id: 'a', follow_up_date: typed })], '2026-12-10')).toEqual([]);
+    expect(awaitingReply([app({ id: 'a', date_applied: typed })])).toEqual([]);
+    expect(daysWaiting(app({ date_applied: typed }), '2026-12-10')).toBe(0);
+    expect(daysWaiting(app({ date_applied: '' }), '2026-12-10')).toBe(0);
+    expect(isResponded(app({ reply_date: typed }))).toBe(false);
   });
   it('daysWaiting and isResponded', () => {
     expect(daysWaiting(app({ date_applied: '2026-12-01' }), '2026-12-10')).toBe(9);
