@@ -182,7 +182,7 @@ docs/              specs, plans
 
 ## Left to the builder
 
-- The visual design of the website and the popup. It should be clean and modern and readable at a glance; "visually poor" is the pain being fixed. Light and dark mode are welcome.
+- ~~The visual design~~ Now defined by `docs/design-system.md` and `packages/design-system` (added at the user's request). Implementers use the `ui-ux-pro-max:design` and `emil-design-eng` skills, following that system.
 - The chart and UI component libraries.
 - The internal structure of each site-specific extractor, plus HTML fixtures and tests for them.
 - The README's structure and screenshots, as long as the setup path stays within the 10-minute goal.

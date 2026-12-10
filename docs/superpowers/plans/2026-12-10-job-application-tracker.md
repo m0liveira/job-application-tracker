@@ -6,7 +6,7 @@
 
 **Architecture:** pnpm TypeScript monorepo. `packages/shared` holds the column schema, types, statistics, edit rules and the HTTP client, and is used everywhere. `apps/apps-script` compiles TypeScript, including the shared schema, into one `Code.gs` that serves `list`/`add`/`update` over the sheet. `apps/extension` (MV3, React popup) reads the job page on click and saves a row. `apps/web` (React + Vite, hash routing) shows a dashboard and an applications list and makes small edits.
 
-**Tech Stack:** Node 22, pnpm 10 (via corepack), TypeScript 5 (strict), Vitest 3 (+ jsdom, @testing-library/react), React 19, Vite, react-router (hash router), Recharts, Tailwind CSS v4 (suggested), esbuild, @types/chrome, @types/google-apps-script.
+**Tech Stack:** Node 22, pnpm 10 (via corepack), TypeScript 5 (strict), Vitest 3 (+ jsdom, @testing-library/react), React 19, Vite, react-router (hash router), Recharts, Tailwind CSS v4 (`@tailwindcss/vite`), `@jat/design-system` tokens, Geist fonts via `@fontsource-variable/geist` + `@fontsource-variable/geist-mono`, lucide-react, esbuild, @types/chrome, @types/google-apps-script.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-job-application-tracker-design.md`. Read it before any task.
 
@@ -24,6 +24,7 @@
 - POSTs to Apps Script use header `Content-Type: text/plain;charset=utf-8` with a JSON body. Never `application/json`, which triggers a CORS preflight that fails.
 - Script responses: `{ ok: true, data }` or `{ ok: false, error: { code, message, existing? } }`.
 - Website URL constant: `https://m0liveira.github.io/job-application-tracker/`. Vite `base` is `/job-application-tracker/` in the Pages build.
+- **Design system (all UI work: Tasks 10, 11, 12, 13, 14):** follow `docs/design-system.md` and use only `@jat/design-system` tokens via Tailwind utilities (no raw hex, no ad-hoc font sizes or easings). Before writing UI, the implementer **must load the `ui-ux-pro-max:design` skill** (visual design following the design system) **and the `emil-design-eng` skill** (subtle premium motion, following the Motion catalogue in `docs/design-system.md` §6). Each UI app's CSS entry is `@import "tailwindcss"; @import "@jat/design-system/theme.css";` and its JS entry imports `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`. Run the §8 accessibility checklist before committing a UI task.
 - If `pnpm` is missing: run `corepack enable`. If that fails without admin rights, run `npm i -g pnpm@10`.
 
 ## Review Focus
@@ -45,6 +46,7 @@ The spec is already committed there. Commit this plan on it (`docs(plan): add im
 ### Task 1: Monorepo scaffold + shared schema and dates
 
 **Files:**
+- Include the existing `packages/design-system` package (already created) in the workspace; its `test` script runs the contrast check, so CI covers it.
 - Create: `package.json` (private root, scripts `test`, `build`, `typecheck` running `pnpm -r`), `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `tsconfig.base.json` (strict, `moduleResolution: bundler`, `target: ES2022`), `.gitignore` (node_modules, dist), `.gitattributes` (`* text=auto eol=lf`), `.nvmrc` (`22`), `.github/workflows/ci.yml` (on pull_request and push: pnpm install, typecheck, test)
 - Create: `packages/shared/package.json` (name `@jat/shared`, `"type": "module"`, exports `./src/index.ts`, so consumers compile the source and there's no build step), `packages/shared/tsconfig.json`, `packages/shared/vitest.config.ts`
 - Create: `packages/shared/src/schema.ts`, `packages/shared/src/dates.ts`, `packages/shared/src/index.ts`
@@ -275,7 +277,7 @@ expect(applyLocally(app(), { status:'Offer' }).furthest_status).toBe('Offer');
 ### Task 7: Link canonicalisation and source detection
 
 **Files:**
-- Create: `apps/extension/package.json` (`@jat/extension`; dependencies react, react-dom, `@jat/shared`; dev dependencies vite, @vitejs/plugin-react, esbuild, @types/chrome, jsdom), `tsconfig.json`, `vitest.config.ts` (environment `jsdom`)
+- Create: `apps/extension/package.json` (`@jat/extension`; dependencies react, react-dom, `@jat/shared`; `@jat/design-system`, lucide-react, @fontsource-variable/geist; dev dependencies vite, @vitejs/plugin-react, tailwindcss, @tailwindcss/vite, esbuild, @types/chrome, jsdom), `tsconfig.json`, `vitest.config.ts` (environment `jsdom`)
 - Create: `apps/extension/src/link.ts`
 - Test: `apps/extension/test/link.test.ts`
 
@@ -395,7 +397,7 @@ The setup panel validates with `isWebAppUrl`, then **Test connection** (`list()`
     - a stored URL plus extracted data → the preview fields are filled;
     - clicking Save with a duplicate response → the "Already in your tracker" text and a "Save anyway" button.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
-- [ ] **Step 3: Implement the popup and the build.** Use `"build": "vite build && esbuild src/extract/index.ts --bundle --format=iife --outfile=dist/extract.js"`. Vite builds `popup.html` into `dist/` and copies `public/`.
+- [ ] **Step 3: Implement the popup and the build.** Use `"build": "vite build && esbuild src/extract/index.ts --bundle --format=iife --outfile=dist/extract.js"`. Vite builds `popup.html` into `dist/` and copies `public/`. Layout, states and motion follow `docs/design-system.md` §4 (popup sketch) and §6 (Applied/Saved toggle, saved check-draw); width `var(--popup-width)`; follow the browser's colour scheme (`prefers-color-scheme` → `dark` class).
 - [ ] **Step 4: Run** the tests and `pnpm --filter @jat/extension build`. Expected: PASS, and `dist/` contains `manifest.json`, `popup.html` and `extract.js`.
 - [ ] **Step 5: Manual check (ask the user).** Load `apps/extension/dist` unpacked in Chrome and open a LinkedIn or Greenhouse job. The preview should be filled and Save should add a row to the test sheet from Task 6.
 - [ ] **Step 6: Commit** `feat(extension): add popup with preview, duplicate check and setup`. Then finish the branch.
@@ -405,8 +407,8 @@ The setup panel validates with `isWebAppUrl`, then **Test connection** (`list()`
 ### Task 11: Web scaffold, settings and Connect screen
 
 **Files:**
-- Create: `apps/web/package.json` (`@jat/web`; react, react-dom, react-router, recharts, `@jat/shared`; Tailwind optional), `vite.config.ts` (`base: process.env.BASE_PATH ?? '/'`), `index.html`, `tsconfig.json`, `vitest.config.ts` (jsdom)
-- Create: `apps/web/src/main.tsx`, `src/App.tsx` (hash router: `/` dashboard, `/applications`, `/settings`; shows `Connect` when no URL is stored), `src/settings.ts`, `src/pages/Connect.tsx`, `src/pages/Settings.tsx`
+- Create: `apps/web/package.json` (`@jat/web`; react, react-dom, react-router, recharts, `@jat/shared`, `@jat/design-system`, lucide-react, @fontsource-variable/geist, @fontsource-variable/geist-mono; dev: tailwindcss, @tailwindcss/vite), `vite.config.ts` (`base: process.env.BASE_PATH ?? '/'`), `index.html`, `tsconfig.json`, `vitest.config.ts` (jsdom)
+- Create: `apps/web/src/main.tsx`, `src/App.tsx` (hash router: `/` dashboard, `/applications`, `/settings`; shows `Connect` when no URL is stored), `src/settings.ts`, `src/theme.ts` (Light/Dark/System, key `jat.theme`), `src/pages/Connect.tsx`, `src/pages/Settings.tsx`, `src/components/ui/` (Button, Input, Select, Card, StatusBadge, Menu, Toast, Banner, EmptyState, Skeleton — specs in `docs/design-system.md` §5; later tasks reuse them), `src/styles.css`. `index.html` has the inline no-flash theme script from §5.
 - Test: `apps/web/test/settings.test.ts`, `apps/web/test/Connect.test.tsx`
 
 **Interfaces:**
@@ -423,7 +425,7 @@ The setup panel validates with `isWebAppUrl`, then **Test connection** (`list()`
   - Settings: **Disconnect** clears `webAppUrl`.
   - Settings: changing "ghosted after" to `30` persists it. Values below `1` are rejected.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
-- [ ] **Step 3: Implement.** The Connect screen links to the README setup section on GitHub.
+- [ ] **Step 3: Implement.** The Connect screen links to the README setup section on GitHub. Build the app shell (top bar, sliding nav underline, theme toggle) and the shared `ui/` components to the design system, with their motion from §6.
 - [ ] **Step 4: Run** the tests and `pnpm --filter @jat/web build`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(web): add app shell, settings and connect screen`.
 
@@ -467,7 +469,7 @@ The setup panel validates with `isWebAppUrl`, then **Test connection** (`list()`
 2. Five stat tiles: total, response rate as a %, median days to reply, ghosted, active interviews. A `null` value displays as `—`.
 3. The weekly bar chart, the pipeline funnel with Rejected and Withdrawn alongside it, and response rate by source.
 
-There's a Refresh button in the header. The visual design is left to the builder; aim for a clean, modern, readable look with light and dark modes. Use a frontend design skill if one is available.
+There's a Refresh button in the header. Visuals follow `docs/design-system.md` (§4 dashboard sketch, §5 components, chart colours in §3) and motion follows its §6 catalogue: first-load stagger and stat count-up (not on Refresh), row-leave animation on Reply received / Mark as applied, rollback flash, Recharts animation only on first mount.
 
 - [ ] **Step 1: Write the failing tests** with a mocked hook returning the Task 2 fixture rows:
   - the tiles show `6`, `50%`, `7 days`, `1` and `1`;
@@ -496,7 +498,7 @@ There's a Refresh button in the header. The visual design is left to the builder
   - The table renders the company as a link to `row.link` with `target="_blank"` and `rel="noopener noreferrer"`.
   - The `RowActions` status change calls `edit`.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
-- [ ] **Step 3: Implement.** The source filter options come from the distinct sources in the rows.
+- [ ] **Step 3: Implement.** The source filter options come from the distinct sources in the rows. Table, toolbar and mobile stacked-card layout per `docs/design-system.md` §5; filtering, search and sorting are instant (no animation, §6 rule 5).
 - [ ] **Step 4: Run** the tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(web): add filterable applications list`.
 
