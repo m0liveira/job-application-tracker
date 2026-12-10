@@ -1,15 +1,14 @@
 import { useMemo, type CSSProperties } from 'react';
-import { Puzzle } from 'lucide-react';
 import { computeStats, todayISO } from '@jat/shared';
 import { DashboardSkeleton } from '../components/DashboardSkeleton';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { NeedsAttention } from '../components/NeedsAttention';
+import { NoApplicationsYet } from '../components/NoApplicationsYet';
 import { PipelineChart } from '../components/PipelineChart';
 import { useEditFeedback } from '../components/rowActions/useEditFeedback';
 import { SourceChart } from '../components/SourceChart';
 import { StatTiles } from '../components/StatTiles';
 import { Card } from '../components/ui/Card';
-import { EmptyState } from '../components/ui/EmptyState';
 import { WeeklyChart } from '../components/WeeklyChart';
 import { useApplications } from '../data/useApplications';
 import { useFirstReveal, useReducedMotion } from '../motion';
@@ -53,11 +52,7 @@ export function Dashboard() {
             </h2>
             {rows.length === 0 ? (
               <Card {...step(0)}>
-                <EmptyState
-                  icon={Puzzle}
-                  title="Save your first application with the browser extension"
-                  description="Open a job posting, click the Job Tracker extension and save it. It lands in your sheet and shows up here."
-                />
+                <NoApplicationsYet />
               </Card>
             ) : (
               <NeedsAttention rows={rows} today={today} ghostedAfterDays={ghostedAfterDays} onEdit={edit} flashes={flashes} sectionStyle={step} />

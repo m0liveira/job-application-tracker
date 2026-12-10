@@ -1,0 +1,195 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createHashRouter, RouterProvider } from 'react-router';
+import type { Application } from '@jat/shared';
+import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
+import { ClientProvider } from '../src/data/ClientContext';
+import { ToastProvider } from '../src/components/ui/Toast';
+import { Applications } from '../src/pages/Applications';
+import { app, fakeClient, FIXTURE_ROWS, type FakeClient } from './fixtures';
+
+const ROWS: Application[] = [
+  ...FIXTURE_ROWS.map((r) =>
+    r.id === 'A' ? { ...r, link: 'https://jobs.example/acme', location: 'Lisbon, PT', salary_range: 'EUR 40k' } : r,
+  ),
+  app({ id: 'H', company: 'Acme Corp', role: 'ACME tools', date_applied: '2026-12-05' }),
+];
+
+function renderAt(hash: string, client: FakeClient = fakeClient(ROWS)) {
+  window.location.hash = hash;
+  const router = createHashRouter([{ path: 'applications', element: <Applications /> }]);
+  render(
+    <ToastProvider>
+      <ClientProvider client={client}>
+        <ApplicationsProvider>
+          <RouterProvider router={router} />
+        </ApplicationsProvider>
+      </ClientProvider>
+    </ToastProvider>,
+  );
+  client.update.mockImplementation(async (id: string, changes: Partial<Application>) => ({
+    ...ROWS.find((r) => r.id === id)!,
+    ...changes,
+  }));
+  return client;
+}
+
+const table = () => screen.findByRole('table', { name: 'Applications' });
+const companies = () =>
+  within(screen.getByRole('table', { name: 'Applications' }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((tr) => within(tr).getAllByRole('cell')[0]!.textContent);
+const query = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 10, 12));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  window.location.hash = '';
+});
+
+describe('Applications', () => {
+  it('lists every row newest first, Saved (no date) last, with the count', async () => {
+    renderAt('#/applications');
+    await table();
+    expect(companies()).toEqual(['Acme Corp', 'Globex', 'Wayne', 'Hooli', 'Umbrella', 'Initech', 'Acme', 'Stark']);
+    expect(screen.getByText('8 applications')).toBeTruthy();
+  });
+
+  it('renders the company as the posting link opening in a new tab', async () => {
+    renderAt('#/applications');
+    await table();
+    const link = screen.getByRole('link', { name: 'Acme' });
+    expect(link.getAttribute('href')).toBe('https://jobs.example/acme');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('shows dates as "2 Dec", a dash when blank, and the secondary line', async () => {
+    renderAt('#/applications');
+    await table();
+    const acme = screen.getByRole('row', { name: /^Acme Backend Engineer/ });
+    const cells = within(acme).getAllByRole('cell');
+    expect(cells[3]!.textContent).toBe('1 Nov');
+    expect(cells[4]!.textContent).toBe('—');
+    expect(within(acme).getByTitle('Lisbon, PT · EUR 40k')).toBeTruthy();
+  });
+
+  it('searches company and role case-insensitively and writes the search to the URL', async () => {
+    renderAt('#/applications');
+    await table();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('searchbox', { name: 'Search applications' }), 'acm');
+    // Filtering is instant; the URL follows after the debounce.
+    expect(companies()).toEqual(['Acme Corp', 'Acme']);
+    expect(screen.getByText('2 of 8 applications')).toBeTruthy();
+    await waitFor(() => expect(query().get('q')).toBe('acm'));
+  });
+
+  it('filters by status and keeps it in the URL', async () => {
+    renderAt('#/applications');
+    await table();
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Rejected');
+    expect(companies()).toEqual(['Wayne', 'Initech']);
+    expect(query().get('status')).toBe('Rejected');
+  });
+
+  it('reads filters from the URL on load', async () => {
+    renderAt('#/applications?status=Applied');
+    await table();
+    expect(companies()).toEqual(['Acme Corp', 'Globex', 'Acme']);
+    expect((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value).toBe('Applied');
+  });
+
+  it('offers the distinct sources and filters by one', async () => {
+    renderAt('#/applications');
+    await table();
+    const user = userEvent.setup();
+    const source = screen.getByRole('combobox', { name: 'Source' });
+    expect(
+      within(source)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['All sources', 'Greenhouse', 'Indeed', 'LinkedIn']);
+    await user.selectOptions(source, 'Indeed');
+    expect(companies()).toEqual(['Hooli', 'Umbrella']);
+  });
+
+  it('sorts by company', async () => {
+    renderAt('#/applications?sort=company');
+    await table();
+    expect(companies()).toEqual(['Acme', 'Acme Corp', 'Globex', 'Hooli', 'Initech', 'Stark', 'Umbrella', 'Wayne']);
+  });
+
+  it('shows an empty state with "Clear filters" that resets everything', async () => {
+    renderAt('#/applications?status=Offer&q=zzz&sort=company');
+    await screen.findByText('No applications match these filters');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(companies()).toHaveLength(8);
+    expect((screen.getByRole('searchbox', { name: 'Search applications' }) as HTMLInputElement).value).toBe('');
+    expect((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value).toBe('all');
+    expect(query().toString()).toBe('');
+  });
+
+  it('points to the extension when there are no applications at all', async () => {
+    renderAt('#/applications', fakeClient([]));
+    expect(await screen.findByText('Save your first application with the browser extension')).toBeTruthy();
+  });
+
+  it('changes status through RowActions, which calls edit', async () => {
+    const client = renderAt('#/applications');
+    await table();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Actions for Umbrella' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Change status…' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Change status' })).getByRole('button', { name: /Offer/ }));
+    expect(client.update).toHaveBeenCalledWith('D', { status: 'Offer' });
+    const row = screen.getByRole('row', { name: /^Umbrella/ });
+    expect(within(row).getByText('Offer')).toBeTruthy();
+  });
+
+  it('keeps an edited row visible until the filters change', async () => {
+    const client = renderAt('#/applications?status=Applied');
+    await table();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Actions for Globex' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Change status…' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Change status' })).getByRole('button', { name: /Interviewing/ }));
+    await waitFor(() => expect(client.update).toHaveBeenCalledWith('B', { status: 'Interviewing', reply_date: '2026-12-10' }));
+    // No longer Applied, but it stays under the cursor.
+    expect(companies()).toEqual(['Acme Corp', 'Globex', 'Acme']);
+    expect(within(screen.getByRole('row', { name: /^Globex/ })).getByText('Interviewing')).toBeTruthy();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'company');
+    expect(companies()).toEqual(['Acme', 'Acme Corp']);
+  });
+
+  it('"/" focuses the search, but not while typing in a field', async () => {
+    renderAt('#/applications');
+    await table();
+    const user = userEvent.setup();
+    const search = screen.getByRole('searchbox', { name: 'Search applications' });
+    await user.keyboard('/');
+    expect(document.activeElement).toBe(search);
+    expect((search as HTMLInputElement).value).toBe('');
+    await user.keyboard('/');
+    expect((search as HTMLInputElement).value).toBe('/');
+  });
+
+  it('shows skeleton rows while loading', async () => {
+    const client = fakeClient(ROWS);
+    let resolve!: (rows: Application[]) => void;
+    client.list.mockReturnValue(new Promise((r) => (resolve = r)));
+    renderAt('#/applications', client);
+    expect(screen.getByRole('status', { name: 'Loading applications' })).toBeTruthy();
+    await act(async () => resolve(ROWS));
+    expect(await table()).toBeTruthy();
+  });
+});
