@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { createHashRouter, Navigate, Outlet, RouterProvider, type RouteObject } from 'react-router';
 import { ClientFactoryProvider, defaultClientFactory, type ClientFactory } from './client';
+import { ApplicationsProvider } from './data/ApplicationsProvider';
+import { ClientProvider } from './data/ClientContext';
+import { useApplications } from './data/useApplications';
 import { Shell } from './components/shell/Shell';
 import { ToastProvider } from './components/ui/Toast';
 import { Applications } from './pages/Applications';
@@ -16,7 +19,18 @@ function Root() {
   const [settings] = useSettings();
   if (!settings.webAppUrl) return <Connect />;
   return (
-    <Shell>
+    <ClientProvider>
+      <ApplicationsProvider>
+        <ConnectedShell />
+      </ApplicationsProvider>
+    </ClientProvider>
+  );
+}
+
+function ConnectedShell() {
+  const { refresh, loading } = useApplications();
+  return (
+    <Shell onRefresh={() => void refresh()} refreshing={loading}>
       <Outlet />
     </Shell>
   );

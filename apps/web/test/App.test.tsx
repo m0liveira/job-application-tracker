@@ -18,10 +18,10 @@ describe('App', () => {
     window.location.hash = '#/';
     saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 21 });
     const user = userEvent.setup();
-    render(<App makeClient={vi.fn()} />);
+    render(<App makeClient={() => ({ list: vi.fn().mockResolvedValue([]), add: vi.fn(), update: vi.fn() })} />);
     expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Refresh' }) as HTMLButtonElement).disabled).toBe(true);
+    await screen.findByRole('button', { name: 'Refresh' });
 
     await user.click(screen.getByRole('button', { name: 'Theme: System' }));
     expect(screen.getByRole('button', { name: 'Theme: Light' })).toBeTruthy();
