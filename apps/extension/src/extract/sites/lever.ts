@@ -1,4 +1,4 @@
-import { isLever } from '../../link';
+import { isLever } from '@jat/shared';
 import type { SiteExtractor } from '../types';
 import { compact, firstText } from './dom';
 

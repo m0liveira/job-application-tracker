@@ -1,5 +1,5 @@
 import { clean } from '../clean';
-import { isIndeed } from '../../link';
+import { isIndeed } from '@jat/shared';
 import type { SiteExtractor } from '../types';
 import { compact, firstText } from './dom';
 

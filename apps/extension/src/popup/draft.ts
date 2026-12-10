@@ -1,6 +1,5 @@
-import type { Application, NewApplication } from '@jat/shared';
+import { canonicalizeLink, detectSource, type Application, type NewApplication } from '@jat/shared';
 import type { Extracted } from '../extract/index';
-import { canonicalizeLink, detectSource } from '../link';
 
 export type Draft = NewApplication;
 

@@ -1,4 +1,4 @@
-import { isGreenhouse } from '../../link';
+import { isGreenhouse } from '@jat/shared';
 import type { SiteExtractor } from '../types';
 import { compact, firstText } from './dom';
 

@@ -1,4 +1,4 @@
-import { isWorkday } from '../../link';
+import { isWorkday } from '@jat/shared';
 import type { SiteExtractor } from '../types';
 import { compact, firstText } from './dom';
 
