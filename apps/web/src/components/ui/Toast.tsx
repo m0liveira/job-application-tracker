@@ -35,6 +35,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [heights, setHeights] = useState<Record<number, number>>({});
   const [paused, setPaused] = useState(false);
   const nextId = useRef(1);
+  const sectionRef = useRef<HTMLElement>(null);
+  const hovered = useRef(false);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -51,6 +53,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, EXIT_MS);
     timers.current.add(timer);
   }, []);
+
+  // A focused toast that leaves (keyboard Dismiss or Retry) never fires blur: resume unless the
+  // pointer or focus is still inside the stack.
+  useEffect(() => {
+    if (!hovered.current && !sectionRef.current?.contains(document.activeElement)) setPaused(false);
+  }, [toasts]);
 
   const show = useCallback<ShowToast>((options) => {
     const id = nextId.current++;
@@ -77,12 +85,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <section
+        ref={sectionRef}
         aria-label="Notifications"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        onMouseEnter={() => {
+          hovered.current = true;
+          setPaused(true);
+        }}
+        onMouseLeave={() => {
+          hovered.current = false;
+          setPaused(false);
+        }}
         onFocus={() => setPaused(true)}
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+          if (!hovered.current && !e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
         }}
         className="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-90 sm:right-6 sm:bottom-6 sm:left-auto sm:mx-0 sm:w-90"
       >

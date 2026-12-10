@@ -171,3 +171,51 @@ describe('Toast', () => {
     }
   });
 });
+
+describe('Menu highlight', () => {
+  it('moves the highlight instantly on arrow keys (no background transition, §6 rule 5)', async () => {
+    const user = userEvent.setup();
+    render(<MenuFixture />);
+    screen.getByRole('button', { name: 'Actions' }).focus();
+    await user.keyboard('{ArrowDown}');
+    for (const item of screen.getAllByRole('menuitem')) {
+      expect(item.className).not.toMatch(/transition/);
+    }
+  });
+});
+
+describe('Toast pause', () => {
+  it('resumes auto-dismiss after the focused toast is dismissed with the keyboard', () => {
+    vi.useFakeTimers();
+    try {
+      renderToasts();
+      fireEvent.click(screen.getByRole('button', { name: 'Fire' }));
+      expect(screen.getAllByText("Couldn't save — change undone")).toHaveLength(2);
+      const dismiss = screen.getAllByRole('button', { name: 'Dismiss notification' })[0]!;
+      act(() => dismiss.focus());
+      fireEvent.click(dismiss);
+      act(() => vi.advanceTimersByTime(300));
+      expect(screen.getAllByText("Couldn't save — change undone")).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(5300));
+      expect(message()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resumes after Retry removes the focused toast', () => {
+    vi.useFakeTimers();
+    try {
+      renderToasts();
+      fireEvent.click(screen.getByRole('button', { name: 'Fire' }));
+      const retry = screen.getAllByRole('button', { name: 'Retry' })[1]!;
+      act(() => retry.focus());
+      fireEvent.click(retry);
+      act(() => vi.advanceTimersByTime(300));
+      act(() => vi.advanceTimersByTime(5300));
+      expect(message()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

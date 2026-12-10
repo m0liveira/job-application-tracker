@@ -169,6 +169,7 @@ export function Menu({ label, items, align = 'end', children }: MenuProps) {
           {items.map((item, i) => {
             const Icon = item.icon;
             return (
+              // No background transition: the highlight follows the arrow keys instantly (§6 rule 5).
               <button
                 key={item.label}
                 ref={(el) => {
@@ -180,7 +181,7 @@ export function Menu({ label, items, align = 'end', children }: MenuProps) {
                 aria-disabled={item.disabled || undefined}
                 onClick={() => select(item)}
                 onPointerMove={() => !item.disabled && active !== i && setActive(i)}
-                className={`flex h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-base whitespace-nowrap focus-visible:-outline-offset-2 transition-[background-color] duration-(--ds-duration-fast) ease-out focus-visible:bg-surface-sunken md:h-8 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
+                className={`flex h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-base whitespace-nowrap focus-visible:-outline-offset-2 focus-visible:bg-surface-sunken md:h-8 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
                   i === active && open ? 'bg-surface-sunken' : ''
                 } ${item.tone === 'danger' ? 'text-danger' : 'text-foreground'}`}
               >
