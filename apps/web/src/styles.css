@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@jat/design-system/theme.css";
+
+@keyframes jat-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes jat-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes jat-skeleton {
+  50% { opacity: 0.6; }
+}
+
+/* Route change: content rises in, 200 ms ease-out, no exit (§6). */
+@utility animate-page-in {
+  animation: jat-page-in var(--ds-duration-base) var(--ds-ease-out) both;
+}
+
+/* Skeleton -> content and small state swaps: opacity only, 150 ms (§6). */
+@utility animate-fade-in {
+  animation: jat-fade-in var(--ds-duration-fast) var(--ds-ease-out) both;
+}
+
+/* Skeleton shimmer: slow 1.5 s opacity pulse 1 <-> 0.6 (§5); collapsed by the reduced-motion rule. */
+@utility animate-skeleton {
+  animation: jat-skeleton 1.5s var(--ds-ease-in-out) infinite;
+}
+
+@layer base {
+  body {
+    min-height: 100dvh;
+  }
+}
