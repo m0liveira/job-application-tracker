@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { canonicalizeLink, detectSource, isIndeed, isWorkday } from '../src/link';
 
 describe('canonicalizeLink', () => {
@@ -32,6 +32,24 @@ describe('canonicalizeLink', () => {
   });
   it('returns invalid input trimmed and unchanged', () => {
     expect(canonicalizeLink('  not a url ')).toBe('not a url');
+  });
+});
+
+describe('without a URL global (the Apps Script runtime)', () => {
+  it('canonicalises and detects the source the same way', () => {
+    vi.stubGlobal('URL', undefined);
+    vi.stubGlobal('URLSearchParams', undefined);
+    try {
+      expect(canonicalizeLink('https://pt.linkedin.com/jobs/search/?currentJobId=123&trk=x')).toBe('https://www.linkedin.com/jobs/view/123/');
+      expect(canonicalizeLink('https://pt.indeed.com/jobs?q=dev&vjk=ab12')).toBe('https://pt.indeed.com/viewjob?jk=ab12');
+      expect(canonicalizeLink('HTTPS://Jobs.Lever.co/acme/uuid?utm_source=x&b=a%20b#apply')).toBe('https://jobs.lever.co/acme/uuid?b=a%20b');
+      expect(canonicalizeLink('https://x.com')).toBe('https://x.com/');
+      expect(canonicalizeLink('  not a url ')).toBe('not a url');
+      expect(detectSource('https://uk.indeed.com/viewjob?jk=1')).toBe('Indeed');
+      expect(detectSource('https://www.careers.acme.com/x')).toBe('careers.acme.com');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
