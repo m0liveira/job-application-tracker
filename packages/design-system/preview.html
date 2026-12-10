@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Tracker — design system preview</title>
+<link rel="stylesheet" href="./tokens.css">
+<style>
+  /* Preview only: plain CSS over the generated tokens (apps use Tailwind via theme.css). */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--ds-font-sans); font-size: var(--ds-text-base); background: var(--ds-color-background); color: var(--ds-color-foreground); -webkit-font-smoothing: antialiased; transition: background-color 200ms var(--ds-ease-out), color 200ms var(--ds-ease-out); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+  h1 { font-size: var(--ds-text-xl); font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  h2 { font-size: var(--ds-text-lg); font-weight: 600; letter-spacing: -0.01em; margin: 40px 0 16px; }
+  .muted { color: var(--ds-color-muted-foreground); }
+  .grid { display: grid; gap: 16px; }
+  .card { background: var(--ds-color-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-card); padding: var(--card-padding); }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .tile .label { font-size: var(--ds-text-sm); color: var(--ds-color-muted-foreground); }
+  .tile .value { font-size: var(--ds-text-2xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: var(--ds-text-xs); color: var(--ds-color-muted-foreground); margin-top: 8px; }
+  .swatches { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .sw { border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-surface); font-size: var(--ds-text-xs); }
+  .sw div:first-child { height: 48px; }
+  .sw div:last-child { padding: 8px; color: var(--ds-color-muted-foreground); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; height: var(--badge-height); padding: 0 var(--badge-padding-x); border-radius: var(--badge-radius); font-size: var(--ds-text-xs); font-weight: 500; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.withdrawn { border: 1px dashed var(--ds-color-border-strong); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  button { font: inherit; font-weight: 500; height: var(--button-height); padding: 0 var(--button-padding-x); border-radius: var(--button-radius); border: 1px solid transparent; cursor: pointer; transition: transform 150ms var(--ds-ease-out), background-color 150ms var(--ds-ease-out), border-color 150ms var(--ds-ease-out); }
+  button:active { transform: scale(var(--button-press-scale)); }
+  .primary { background: var(--ds-color-primary); color: var(--ds-color-primary-foreground); }
+  .primary:hover { background: var(--ds-color-primary-hover); }
+  .secondary { background: var(--ds-color-surface); color: var(--ds-color-foreground); border-color: var(--ds-color-border-strong); }
+  .secondary:hover { background: var(--ds-color-surface-sunken); }
+  .ghost { background: transparent; color: var(--ds-color-foreground); }
+  .ghost:hover { background: var(--ds-color-surface-sunken); }
+  .danger { background: transparent; color: var(--ds-color-danger); }
+  .danger:hover { background: var(--ds-color-danger-soft); }
+  :focus-visible { outline: 2px solid var(--ds-color-ring); outline-offset: 2px; }
+  input { font: inherit; height: var(--input-height); padding: 0 var(--input-padding-x); border-radius: var(--input-radius); border: 1px solid var(--ds-color-border-strong); background: var(--ds-color-surface); color: var(--ds-color-foreground); width: 260px; }
+  .type p { margin: 6px 0; }
+  .menu { width: 220px; background: var(--ds-color-surface-raised); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-popover); padding: 4px; transform-origin: top left; transition: opacity 150ms var(--ds-ease-out), transform 150ms var(--ds-ease-out); }
+  .menu[data-closed] { opacity: 0; transform: scale(0.96); pointer-events: none; transition-duration: 100ms; }
+  .menu div { padding: 6px 10px; border-radius: var(--ds-radius-md); font-size: var(--ds-text-sm); }
+  .menu div:hover { background: var(--ds-color-surface-sunken); }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .bars span { flex: 1; background: var(--ds-color-chart-1); border-radius: 4px 4px 0 0; }
+  .chart-row { display: flex; gap: 12px; }
+  .chart-row span { width: 40px; height: 40px; border-radius: var(--ds-radius-md); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Job Tracker design system</h1><p class="muted" style="margin:4px 0 0">Preview of tokens from <code>tokens.json</code>. Fonts fall back to system sans here; apps self-host Geist.</p></div>
+    <button class="secondary" id="theme" aria-label="Toggle dark mode">Toggle dark</button>
+  </header>
+
+  <h2>Stat tiles</h2>
+  <div class="grid tiles">
+    <div class="card tile"><div class="label">Applications</div><div class="value">48</div><div class="sub">12 this month</div></div>
+    <div class="card tile"><div class="label">Response rate</div><div class="value">31%</div><div class="sub">15 of 48 replied</div></div>
+    <div class="card tile"><div class="label">Median time to reply</div><div class="value">6 days</div><div class="sub">from 15 replies</div></div>
+    <div class="card tile"><div class="label">Ghosted</div><div class="value">9</div><div class="sub">no reply after 21 days</div></div>
+    <div class="card tile"><div class="label">Active interviews</div><div class="value">3</div><div class="sub">screening + interviewing</div></div>
+  </div>
+
+  <h2>Status badges</h2>
+  <div class="badges" id="badges"></div>
+
+  <h2>Buttons and inputs</h2>
+  <div class="row">
+    <button class="primary">Save</button>
+    <button class="secondary">Refresh</button>
+    <button class="ghost">Show all (7)</button>
+    <button class="danger">Disconnect</button>
+    <input placeholder="Search company or role">
+  </div>
+
+  <h2>Menu (click to toggle — scales from its trigger)</h2>
+  <div style="position:relative">
+    <button class="secondary" id="menuBtn">Actions ⋯</button>
+    <div class="menu" id="menu" data-closed style="position:absolute;top:44px;left:0">
+      <div>Reply received</div><div>Change status</div><div>Set follow-up</div><div>Edit stage &amp; notes</div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:180px">Charts</h2>
+  <div class="grid" style="grid-template-columns: 2fr 1fr">
+    <div class="card"><div class="label muted" style="margin-bottom:12px">Applications per week</div><div class="bars" id="bars"></div></div>
+    <div class="card"><div class="label muted" style="margin-bottom:12px">Categorical series</div><div class="chart-row" id="chart"></div></div>
+  </div>
+
+  <h2>Typography</h2>
+  <div class="card type">
+    <p style="font-size:var(--ds-text-3xl);font-weight:600;letter-spacing:-0.02em">Connect your sheet</p>
+    <p style="font-size:var(--ds-text-xl);font-weight:600">Dashboard</p>
+    <p style="font-size:var(--ds-text-lg);font-weight:600">Needs attention</p>
+    <p style="font-size:var(--ds-text-md);font-weight:600">Awaiting reply</p>
+    <p>Body text at 14 px. Acme · Senior Backend Engineer · Lisbon, PT</p>
+    <p class="muted" style="font-size:var(--ds-text-sm)">Secondary text at 13 px — applied 2 Dec, 23 days waiting</p>
+    <p style="font-family:var(--ds-font-mono);font-size:var(--ds-text-sm)">https://script.google.com/macros/s/AKfy…/exec</p>
+  </div>
+
+  <h2>Semantic colours</h2>
+  <div class="grid swatches" id="swatches"></div>
+</main>
+<script>
+  const statuses = ['saved','applied','screening','interviewing','offer','accepted','rejected','withdrawn'];
+  document.getElementById('badges').innerHTML = statuses.map(s =>
+    `<span class="badge ${s}" style="background:var(--ds-color-status-${s}-bg);color:var(--ds-color-status-${s}-fg)">${s[0].toUpperCase()+s.slice(1)}</span>`).join('');
+  const names = ['background','surface','surface-raised','surface-sunken','foreground','muted-foreground','border','border-strong','primary','primary-soft','success','warning','danger','danger-soft','ring'];
+  document.getElementById('swatches').innerHTML = names.map(n =>
+    `<div class="sw"><div style="background:var(--ds-color-${n})"></div><div>${n}</div></div>`).join('');
+  document.getElementById('bars').innerHTML = [3,5,2,6,8,4,7,9,5,6,4,7].map(v => `<span style="height:${v*11}%"></span>`).join('');
+  document.getElementById('chart').innerHTML = [1,2,3,4,5].map(i => `<span style="background:var(--ds-color-chart-${i})"></span>`).join('') + '<span style="background:var(--ds-color-chart-muted)"></span>';
+  document.getElementById('theme').onclick = () => document.documentElement.classList.toggle('dark');
+  const menu = document.getElementById('menu');
+  document.getElementById('menuBtn').onclick = () => menu.toggleAttribute('data-closed');
+</script>
+</body>
+</html>
