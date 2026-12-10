@@ -1,0 +1,16 @@
+{
+  "name": "@jat/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Design tokens and Tailwind v4 theme shared by the website and the extension popup.",
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node scripts/check-contrast.mjs"
+  }
+}
