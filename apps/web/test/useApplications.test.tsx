@@ -151,6 +151,65 @@ describe('useApplications', () => {
   });
 });
 
+describe('overlapping edits and refresh', () => {
+  it('edit 1 failing keeps edit 2 and reverts only edit 1; calls run in order', async () => {
+    const client = fake();
+    const d1 = deferred<Application>();
+    const d2 = deferred<Application>();
+    client.update.mockImplementationOnce(() => d1.promise).mockImplementationOnce(() => d2.promise);
+    const { result } = setup(client);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let p1!: Promise<void>, p2!: Promise<void>;
+    act(() => {
+      p1 = result.current.edit('a', { kind: 'setStatus', status: 'Screening' });
+      p2 = result.current.edit('a', { kind: 'setText', field: 'notes', value: 'hi' });
+    });
+    expect(result.current.rows[0]).toMatchObject({ status: 'Screening', notes: 'hi' });
+    // Edit 2 waits for edit 1 to settle.
+    expect(client.update).toHaveBeenCalledTimes(1);
+    const failed = p1.catch((e) => e);
+    await act(async () => { d1.reject(new TrackerError('network')); await failed; });
+    expect(result.current.rows[0]).toMatchObject({ status: 'Applied', notes: 'hi' });
+    expect(client.update).toHaveBeenCalledTimes(2);
+    await act(async () => { d2.resolve(row('a', { notes: 'hi' })); await p2; });
+    expect(result.current.rows[0]).toMatchObject({ status: 'Applied', notes: 'hi' });
+  });
+
+  it('never lets an older response overwrite a newer one for the same row', async () => {
+    const client = fake();
+    const d1 = deferred<Application>();
+    const d2 = deferred<Application>();
+    client.update.mockImplementationOnce(() => d1.promise).mockImplementationOnce(() => d2.promise);
+    const { result } = setup(client);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let p1!: Promise<void>, p2!: Promise<void>;
+    act(() => {
+      p1 = result.current.edit('a', { kind: 'setStatus', status: 'Screening' });
+      p2 = result.current.edit('a', { kind: 'setStatus', status: 'Interviewing' });
+    });
+    await act(async () => { d1.resolve(row('a', { status: 'Screening' })); await p1; });
+    expect(result.current.rows[0]!.status).toBe('Interviewing');
+    await act(async () => { d2.resolve(row('a', { status: 'Interviewing' })); await p2; });
+    expect(result.current.rows[0]!.status).toBe('Interviewing');
+  });
+
+  it('keeps a pending edit visible when a refresh resolves, and rolls back to fresh data on failure', async () => {
+    const client = fake();
+    const d = deferred<Application>();
+    client.update.mockReturnValue(d.promise);
+    const { result } = setup(client);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let p!: Promise<void>;
+    act(() => { p = result.current.edit('a', { kind: 'setStatus', status: 'Offer' }); });
+    client.list.mockResolvedValueOnce([row('a', { notes: 'fresh' }), row('b')]);
+    await act(async () => { await result.current.refresh(); });
+    expect(result.current.rows[0]).toMatchObject({ status: 'Offer', notes: 'fresh' });
+    const failed = p.catch((e) => e);
+    await act(async () => { d.reject(new TrackerError('server')); await failed; });
+    expect(result.current.rows[0]).toMatchObject({ status: 'Applied', notes: 'fresh' });
+  });
+});
+
 describe('ClientProvider', () => {
   it('builds one client per URL and reloads with cleared rows when the URL changes', async () => {
     const clients: Record<string, ReturnType<typeof fake>> = {
@@ -205,8 +264,16 @@ describe('Root wiring', () => {
     render(<App makeClient={() => client} />);
     await waitFor(() => expect(client.list).toHaveBeenCalledTimes(1));
     const button = await screen.findByRole('button', { name: 'Refresh' });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    const d = deferred<Application[]>();
+    client.list.mockReturnValueOnce(d.promise);
     await user.click(button);
     await waitFor(() => expect(client.list).toHaveBeenCalledTimes(2));
+    const busy = screen.getByRole('button', { name: 'Refreshing' }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(busy.getAttribute('aria-busy')).toBe('true');
+    await act(async () => d.resolve([row('a')]));
+    expect((await screen.findByRole('button', { name: 'Refresh' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('shares one fetch across tabs', async () => {

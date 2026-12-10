@@ -48,12 +48,23 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
   const [error, setError] = useState<TrackerError | null>(null);
   const rowsRef = useRef<Application[]>([]);
   const loadSeq = useRef(0);
+  const epoch = useRef(0);
+  // Last server-confirmed row per id, plus the optimistic changes still in flight on top of it.
+  // The displayed row is always base + pending, so a failure just drops its own entry.
+  const bases = useRef(new Map<string, Application>());
+  const pending = useRef(new Map<string, Partial<Application>[]>());
+  // Per-row promise chain: network calls for one row run strictly in order.
+  const chains = useRef(new Map<string, Promise<unknown>>());
 
-  // Functional updates keyed by id, mirrored in a ref so edit() can read the current row.
-  const updateRows = useCallback((fn: (prev: Application[]) => Application[]) => {
+  const show = useCallback((fn: (prev: Application[]) => Application[]) => {
     rowsRef.current = fn(rowsRef.current);
     setRows(rowsRef.current);
   }, []);
+
+  const overlay = (id: string): Application | undefined => {
+    const base = bases.current.get(id);
+    return base && (pending.current.get(id) ?? []).reduce(applyLocally, base);
+  };
 
   const refresh = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -61,7 +72,9 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
     try {
       const next = await client.list();
       if (seq !== loadSeq.current) return;
-      updateRows(() => next);
+      bases.current = new Map(next.map((r) => [r.id, r]));
+      // Keep in-flight optimistic edits visible over the fresh data.
+      show(() => next.map((r) => overlay(r.id) ?? r));
       setError(null);
     } catch (e) {
       if (seq !== loadSeq.current) return;
@@ -72,29 +85,33 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
         setInitialLoad(false);
       }
     }
-  }, [client, updateRows]);
+  }, [client, show]);
 
   useEffect(() => {
-    updateRows(() => []);
+    epoch.current++;
+    bases.current = new Map();
+    pending.current = new Map();
+    chains.current = new Map();
+    show(() => []);
     setInitialLoad(true);
     setError(null);
     void refresh();
     return () => {
       loadSeq.current++;
     };
-  }, [refresh, updateRows]);
+  }, [refresh, show]);
 
   const edit = useCallback(
     async (id: string, action: EditAction) => {
-      const previous = rowsRef.current.find((r) => r.id === id);
-      if (!previous) {
+      const current = rowsRef.current.find((r) => r.id === id);
+      if (!current) {
         const err = new TrackerError('not_found');
         setError(err);
         throw err;
       }
       let changes;
       try {
-        changes = planEdit(previous, action, todayISO());
+        changes = planEdit(current, action, todayISO());
       } catch (e) {
         const err = new TrackerError('bad_request', e instanceof Error ? e.message : undefined);
         setError(err);
@@ -102,18 +119,41 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
       }
       if (Object.keys(changes).length === 0) return;
 
-      const replace = (row: Application) => updateRows((prev) => prev.map((r) => (r.id === id ? row : r)));
-      replace(applyLocally(previous, changes));
-      try {
-        replace(await client.update(id, changes));
-      } catch (e) {
-        replace(previous);
-        const err = toTrackerError(e);
-        setError(err);
-        throw err;
-      }
+      const myEpoch = epoch.current;
+      const render = () => {
+        const row = overlay(id);
+        if (row) show((prev) => prev.map((r) => (r.id === id ? row : r)));
+      };
+      const settle = () => {
+        const list = pending.current.get(id) ?? [];
+        pending.current.set(id, list.filter((c) => c !== changes));
+      };
+      const idle = (pending.current.get(id) ?? []).length === 0;
+      pending.current.set(id, [...(pending.current.get(id) ?? []), changes]);
+      render();
+
+      const run = async () => {
+        try {
+          const server = await client.update(id, changes);
+          if (myEpoch !== epoch.current) return;
+          bases.current.set(id, server);
+          settle();
+          render();
+        } catch (e) {
+          if (myEpoch !== epoch.current) return;
+          settle();
+          render();
+          const err = toTrackerError(e);
+          setError(err);
+          throw err;
+        }
+      };
+      // An idle row sends at once; otherwise wait for the previous edit to settle.
+      const result = idle ? run() : (chains.current.get(id) ?? Promise.resolve()).then(run);
+      chains.current.set(id, result.catch(() => {}));
+      await result;
     },
-    [client, updateRows],
+    [client, show],
   );
 
   const clearError = useCallback(() => setError(null), []);
