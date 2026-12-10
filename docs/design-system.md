@@ -138,7 +138,7 @@ Recharts accepts CSS variables directly: `fill="var(--ds-color-chart-1)"`.
 │ Location  [Lisbon, PT              ] │
 │ Salary    [EUR 40,000–55,000 / year] │
 │ Applied   [2026-12-10]               │
-│ Link      [https://www.linkedin.com/…] │  editable; re-runs the duplicate check
+│ Link      [www.linkedin.com/jobs/v…] │  editable; re-runs the duplicate check
 │ Source    [LinkedIn                ] │  editable, prefilled from the site
 │ Notes     [                        ] │
 ├──────────────────────────────────────┤
