@@ -65,6 +65,17 @@ describe('computeStats', () => {
     expect(s.perWeek.reduce((n, w) => n + w.count, 0)).toBe(1);
   });
 
+  it('counts Screening and Interviewing as active interviews', () => {
+    const s = computeStats(
+      [
+        app({ status: 'Screening', furthest_status: 'Screening', date_applied: '2026-12-01' }),
+        app({ status: 'Interviewing', furthest_status: 'Interviewing', date_applied: '2026-12-01' }),
+      ],
+      opts,
+    );
+    expect(s.activeInterviews).toBe(2);
+  });
+
   it('sorts bySource by total desc then name', () => {
     const mk = (src: string, n: number) => Array.from({ length: n }, () => app({ source: src, date_applied: '2026-12-01' }));
     const s = computeStats([...mk('Zed', 3), ...mk('Alpha', 3), ...mk('Big', 4), ...mk('Small', 2)], opts);

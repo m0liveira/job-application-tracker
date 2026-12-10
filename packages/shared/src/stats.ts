@@ -90,7 +90,7 @@ export function computeStats(rows: Application[], opts: { today: string; ghosted
     responseRate: total ? responded / total : null,
     medianDaysToReply: median(replyDays),
     ghosted,
-    activeInterviews: active.filter((r) => r.status === 'Interviewing').length,
+    activeInterviews: active.filter((r) => r.status === 'Screening' || r.status === 'Interviewing').length,
     perWeek: [...weekCounts].map(([week, count]) => ({ week, count })),
     pipeline,
     rejected: active.filter((r) => r.status === 'Rejected').length,
