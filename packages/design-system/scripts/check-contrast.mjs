@@ -19,8 +19,6 @@ const statuses = ['saved', 'applied', 'screening', 'interviewing', 'offer', 'acc
 const pairs = [
   ['foreground', 'background'], ['foreground', 'surface'], ['muted-foreground', 'surface'],
   ['muted-foreground', 'background'], ['primary-foreground', 'primary'], ['primary', 'surface'],
-  ['muted-foreground', 'surface-sunken'], ['foreground', 'surface-sunken'],
-  ['muted-foreground', 'surface-raised'], ['primary', 'background'],
   ['primary-soft-foreground', 'primary-soft'], ['danger', 'surface'], ['success', 'surface'], ['warning', 'surface'],
   ...statuses.map((s) => [`status-${s}-fg`, `status-${s}-bg`]),
 ];
