@@ -35,13 +35,18 @@ export function canonicalizeLink(url: string): string {
 
   if (isLinkedIn(host)) {
     const id = u.searchParams.get('currentJobId') ?? /\/jobs\/view\/(?:[^/?#]*-)?(\d+)/.exec(u.pathname)?.[1];
-    if (id && /^\d+$/.test(id)) return `${u.origin}/jobs/view/${id}/`;
+    // Country subdomains (pt., uk.) show the same job: always use www.
+    if (id && /^\d+$/.test(id)) return `https://www.linkedin.com/jobs/view/${id}/`;
+  }
+
+  if (isIndeed(host)) {
+    // A search page with a job open in the side panel carries it as vjk; jk on viewjob wins.
+    const jk = u.searchParams.get('jk') || u.searchParams.get('vjk');
+    if (jk) return `https://${host}/viewjob?jk=${encodeURIComponent(jk)}`;
   }
 
   u.hash = '';
-  let kept = [...u.searchParams.entries()].filter(([k]) => !isTracking(k));
-  // Indeed identifies a job by `jk` alone; every other param (tk, vjk, ...) is session noise.
-  if (isIndeed(host) && kept.some(([k]) => k === 'jk')) kept = kept.filter(([k]) => k === 'jk');
+  const kept = [...u.searchParams.entries()].filter(([k]) => !isTracking(k));
   u.search = '';
   const query = kept.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   return u.toString() + (query ? `?${query}` : '');

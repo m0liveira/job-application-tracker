@@ -8,6 +8,16 @@ describe('canonicalizeLink', () => {
   it('strips tracking from LinkedIn view URLs', () => {
     expect(canonicalizeLink('https://www.linkedin.com/jobs/view/123/?trk=abc&refId=x')).toBe('https://www.linkedin.com/jobs/view/123/');
   });
+  it('rewrites LinkedIn country subdomains to www', () => {
+    expect(canonicalizeLink('https://pt.linkedin.com/jobs/view/123/?trk=x')).toBe('https://www.linkedin.com/jobs/view/123/');
+    expect(canonicalizeLink('https://uk.linkedin.com/jobs/search/?currentJobId=123')).toBe('https://www.linkedin.com/jobs/view/123/');
+    expect(canonicalizeLink('https://linkedin.com/jobs/view/backend-engineer-at-acme-123')).toBe('https://www.linkedin.com/jobs/view/123/');
+  });
+  it('rewrites an Indeed search page with vjk to the viewjob URL', () => {
+    expect(canonicalizeLink('https://pt.indeed.com/jobs?q=dev&l=Lisboa&vjk=ab12&from=searchOnHP')).toBe('https://pt.indeed.com/viewjob?jk=ab12');
+    expect(canonicalizeLink('https://www.indeed.com/q-dev-jobs.html?vjk=ab12')).toBe('https://www.indeed.com/viewjob?jk=ab12');
+    expect(canonicalizeLink('https://pt.indeed.com/viewjob?jk=ab12&vjk=zz')).toBe('https://pt.indeed.com/viewjob?jk=ab12');
+  });
   it('drops tracking params on Indeed', () => {
     expect(canonicalizeLink('https://pt.indeed.com/viewjob?jk=ab12&from=serp&tk=zz')).toBe('https://pt.indeed.com/viewjob?jk=ab12');
   });
