@@ -1,0 +1,20 @@
+{
+  "name": "@jat/apps-script",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@jat/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/google-apps-script": "^2.0.18",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "vitest": "^3.0.0"
+  }
+}
