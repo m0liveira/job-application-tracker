@@ -17,7 +17,7 @@ Built with the `ui-ux-pro-max:design-system` skill (three-layer tokens: primitiv
 
 - `packages/design-system/tokens.json` — edit this.
 - `pnpm --filter @jat/design-system build` regenerates `tokens.css` (CSS variables) and `theme.css` (Tailwind v4 `@theme inline` mapping + base layer + reduced-motion rule).
-- `pnpm --filter @jat/design-system test` rebuilds and runs the WCAG AA contrast check (`scripts/check-contrast.mjs`, 36 pairs, light + dark). It must pass before committing token changes.
+- `pnpm --filter @jat/design-system test` rebuilds and runs the WCAG AA contrast check (`scripts/check-contrast.mjs`, 44 pairs, light + dark). It must pass before committing token changes.
 - Apps consume it with one line in their CSS entry: `@import "tailwindcss"; @import "@jat/design-system/theme.css";`
 - Fonts: `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`, imported in each app's entry (`import '@fontsource-variable/geist'`). **Never** load Google Fonts.
 - Icons: `lucide-react`, 16 px (`size={16}`), `strokeWidth={1.75}`; 20 px only in empty states. Decorative icons get `aria-hidden`.
@@ -35,7 +35,7 @@ All semantic tokens are exposed as Tailwind utilities via `theme.css`; CSS varia
 | `surface-raised` | white | slate-850 | Popovers, menus, toasts |
 | `surface-sunken` | slate-100 | slate-950 | Inputs on cards, table header, skeletons |
 | `foreground` | slate-900 | slate-100 | Primary text |
-| `muted-foreground` | slate-500 | slate-400 | Secondary text, labels, axis ticks |
+| `muted-foreground` | slate-550 | slate-400 | Secondary text, labels, axis ticks |
 | `subtle-foreground` | slate-400 | slate-500 | Placeholders, disabled text only (not for body text: below AA) |
 | `border` / `border-strong` | slate-200 / 300 | slate-800 / 700 | Hairlines / input borders, hover borders |
 | `primary` / `primary-hover` / `primary-foreground` | sky-700 / 800 / white | sky-400 / 300 / sky-950 | Primary buttons, links, active nav, focus accents |
