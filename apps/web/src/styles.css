@@ -31,6 +31,47 @@
   animation: jat-skeleton 1.5s var(--ds-ease-in-out) infinite;
 }
 
+/*
+ * A list row that can leave (Reply received / Mark as applied, §6): the content fades and
+ * slides 8 px right in 200 ms, then the row's track closes (grid 1fr -> 0fr) so the rows
+ * below glide up instead of jumping. Transitions, so a rollback reverses it mid-flight.
+ */
+@utility presence-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  /* minmax(0, …): a long role truncates instead of widening the track. */
+  grid-template-columns: minmax(0, 1fr);
+  transition: grid-template-rows var(--ds-duration-base) var(--ds-ease-out);
+  & > * {
+    min-height: 0;
+    transition: opacity var(--ds-duration-base) var(--ds-ease-out), translate var(--ds-duration-base) var(--ds-ease-out);
+  }
+  &[data-leaving] {
+    grid-template-rows: 0fr;
+    transition-delay: var(--ds-duration-fast);
+  }
+  &[data-leaving] > * {
+    overflow: hidden;
+    opacity: 0;
+    translate: 8px 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-leaving] > * { translate: none; }
+  }
+}
+
+/* Recharts text: axis ticks and labels in text tokens, tabular figures (§3 Charts). */
+@utility chart-text {
+  & text {
+    font-size: var(--ds-text-xs);
+    fill: var(--ds-color-muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  & .recharts-label-list text { font-weight: 500; }
+  & .recharts-surface:focus,
+  & .recharts-wrapper:focus { outline: none; }
+}
+
 @layer base {
   body {
     min-height: 100dvh;
