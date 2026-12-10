@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { app } from './fixtures';
+import { awaitingReply, computeStats, daysWaiting, followUpsDue, isResponded, savedToApply } from '../src/stats';
+
+const rows = [
+  app({ id: 'A', date_applied: '2026-11-01' }), // ghosted
+  app({ id: 'B', date_applied: '2026-12-01' }), // awaiting
+  app({ id: 'C', status: 'Rejected', date_applied: '2026-11-10', reply_date: '2026-11-20' }),
+  app({ id: 'D', status: 'Interviewing', furthest_status: 'Interviewing', source: 'Indeed', date_applied: '2026-11-15', reply_date: '2026-11-19', follow_up_date: '2026-12-09' }),
+  app({ id: 'E', status: 'Withdrawn', source: 'Indeed', date_applied: '2026-11-20' }), // not a response
+  app({ id: 'F', status: 'Saved', furthest_status: 'Saved', date_applied: '' }), // excluded
+  app({ id: 'G', status: 'Rejected', furthest_status: 'Screening', source: 'Greenhouse', date_applied: '2026-11-25' }),
+];
+const opts = { today: '2026-12-10', ghostedAfterDays: 21 };
+
+describe('computeStats', () => {
+  it('computes the fixture statistics', () => {
+    const s = computeStats(rows, opts);
+    expect(s.total).toBe(6);
+    expect(s.responded).toBe(3);
+    expect(s.responseRate).toBe(0.5);
+    expect(s.medianDaysToReply).toBe(7);
+    expect(s.ghosted).toBe(1);
+    expect(s.activeInterviews).toBe(1);
+    expect(s.pipeline).toEqual([
+      { stage: 'Applied', count: 6 },
+      { stage: 'Screening', count: 2 },
+      { stage: 'Interviewing', count: 1 },
+      { stage: 'Offer', count: 0 },
+      { stage: 'Accepted', count: 0 },
+    ]);
+    expect(s.rejected).toBe(2);
+    expect(s.withdrawn).toBe(1);
+    expect(s.bySource).toEqual([{ source: 'LinkedIn', total: 3, responded: 1, rate: 1 / 3 }]);
+    expect(s.perWeek).toHaveLength(12);
+    const wk = Object.fromEntries(s.perWeek.map((w) => [w.week, w.count]));
+    expect(wk['2026-W44']).toBe(1);
+    expect(wk['2026-W46']).toBe(2);
+    expect(wk['2026-W49']).toBe(1);
+    expect(wk['2026-W50']).toBe(0);
+  });
+
+  it('handles empty and Saved-only input without NaN', () => {
+    for (const input of [[], [app({ status: 'Saved', furthest_status: 'Saved', date_applied: '' })]]) {
+      const e = computeStats(input, opts);
+      expect(e.total).toBe(0);
+      expect(e.responseRate).toBeNull();
+      expect(e.medianDaysToReply).toBeNull();
+      expect(e.perWeek.every((w) => w.count === 0)).toBe(true);
+      expect(e.bySource).toEqual([]);
+    }
+  });
+
+  it('ignores blank dates and treats blank furthest_status as reaching Applied', () => {
+    const s = computeStats(
+      [
+        app({ id: 'x', date_applied: '', reply_date: '2026-12-01', furthest_status: '' as never }),
+        app({ id: 'y', date_applied: '2026-12-01', reply_date: '' }),
+      ],
+      opts,
+    );
+    expect(s.medianDaysToReply).toBeNull();
+    expect(s.ghosted).toBe(0);
+    expect(s.pipeline[0]).toEqual({ stage: 'Applied', count: 2 });
+    expect(s.perWeek.reduce((n, w) => n + w.count, 0)).toBe(1);
+  });
+
+  it('sorts bySource by total desc then name', () => {
+    const mk = (src: string, n: number) => Array.from({ length: n }, () => app({ source: src, date_applied: '2026-12-01' }));
+    const s = computeStats([...mk('Zed', 3), ...mk('Alpha', 3), ...mk('Big', 4), ...mk('Small', 2)], opts);
+    expect(s.bySource.map((b) => b.source)).toEqual(['Big', 'Alpha', 'Zed']);
+  });
+});
+
+describe('lists', () => {
+  it('followUpsDue, awaitingReply, savedToApply', () => {
+    expect(followUpsDue(rows, '2026-12-10').map((r) => r.id)).toEqual(['D']);
+    expect(awaitingReply(rows).map((r) => r.id)).toEqual(['A', 'B']);
+    expect(savedToApply(rows).map((r) => r.id)).toEqual(['F']);
+  });
+  it('excludes terminal rows from followUpsDue and sorts ascending', () => {
+    const r = [
+      app({ id: 't', status: 'Rejected', follow_up_date: '2026-12-01' }),
+      app({ id: 'b', follow_up_date: '2026-12-05' }),
+      app({ id: 'a', follow_up_date: '2026-12-02' }),
+      app({ id: 'future', follow_up_date: '2026-12-11' }),
+    ];
+    expect(followUpsDue(r, '2026-12-10').map((x) => x.id)).toEqual(['a', 'b']);
+  });
+  it('daysWaiting and isResponded', () => {
+    expect(daysWaiting(app({ date_applied: '2026-12-01' }), '2026-12-10')).toBe(9);
+    expect(isResponded(app({ status: 'Withdrawn' }))).toBe(false);
+    expect(isResponded(app({ status: 'Rejected' }))).toBe(true);
+    expect(isResponded(app({ furthest_status: 'Screening' }))).toBe(true);
+  });
+});
