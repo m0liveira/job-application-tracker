@@ -51,7 +51,7 @@ Replace `<url>` with the Web app URL (ending in `/exec`). `-L` is needed because
 curl -L "<url>?action=list"
 ```
 
-Expected on a fresh sheet: `{"ok":true,"data":{"schemaVersion":1,"applications":[]}}`
+Expected on a fresh sheet: `{"ok":true,"data":{"schemaVersion":1,"rows":[]}}`
 
 ```sh
 curl -L -H "Content-Type: text/plain;charset=utf-8" \

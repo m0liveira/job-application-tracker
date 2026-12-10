@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS } from '@jat/shared';
+import { COLUMNS, createClient } from '@jat/shared';
 import { handleGet, handlePost, onStatusEdited, readAll, repair, type Cell, type Deps } from '../src/core';
 import { memoryTable } from './memoryTable';
 
@@ -23,7 +23,7 @@ describe('reading', () => {
     const headers = ['company', 'id', 'role', 'My extra', ...COLUMNS.filter((c) => !['company', 'id', 'role'].includes(c))];
     const t = memoryTable(headers, [row({ id: 'a', company: 'Acme', role: 'Dev', 'My extra': 'keep', status: 'Applied', date_applied: '2026-01-01' }, headers)]);
     const list = handleGet(t, { action: 'list' }, deps);
-    expect(list.ok && (list.data as any).applications[0]).toMatchObject({ id: 'a', company: 'Acme', role: 'Dev' });
+    expect(list.ok && (list.data as any).rows[0]).toMatchObject({ id: 'a', company: 'Acme', role: 'Dev' });
     const r = post(t, { action: 'update', id: 'a', changes: { notes: 'hi' } });
     expect(r.ok).toBe(true);
     const out = t.dump()[0];
@@ -147,5 +147,16 @@ describe('repair and onStatusEdited', () => {
     const f = COLUMNS.indexOf('furthest_status');
     expect(t.dump()[0][f]).toBe('Applied');
     expect(t.dump()[1][f]).toBe('Offer');
+  });
+});
+
+describe('client contract', () => {
+  it('createClient().list() reads what handleGet returns', async () => {
+    const t = full({ id: 'a', company: 'Acme', role: 'Dev', status: 'Applied', date_applied: '2026-01-01' });
+    const fetchImpl = (async () =>
+      ({ text: async () => JSON.stringify(handleGet(t, { action: 'list' }, deps)) }) as unknown as Response) as unknown as typeof fetch;
+    const rows = await createClient('https://script.google.com/macros/s/x/exec', fetchImpl).list();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: 'a', company: 'Acme' });
   });
 });

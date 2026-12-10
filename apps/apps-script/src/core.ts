@@ -86,7 +86,7 @@ export function readAll(t: Table, deps: Deps): { rows: Application[]; indexById:
 
 export function handleGet(t: Table, params: Record<string, string>, deps: Deps): Response {
   if (params.action === 'list') {
-    return { ok: true, data: { schemaVersion: SCHEMA_VERSION, applications: readAll(t, deps).rows } };
+    return { ok: true, data: { schemaVersion: SCHEMA_VERSION, rows: readAll(t, deps).rows } };
   }
   return fail('bad_request', 'Unknown or missing action');
 }
