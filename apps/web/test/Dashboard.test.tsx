@@ -214,6 +214,10 @@ describe('Dashboard', () => {
     expect(within(saved).getAllByRole('listitem')).toHaveLength(5);
     await user.click(within(saved).getByRole('button', { name: 'Show all (7)' }));
     expect(within(saved).getAllByRole('listitem')).toHaveLength(7);
+    // Revealed rows fade in with fill `backwards`, never `both`: a filled animation would leave a
+    // stacking context that traps their ⋯ menu under the next row.
+    const revealed = within(saved).getAllByRole('listitem').slice(5).map((li) => li.firstElementChild as HTMLElement);
+    expect(revealed.map((el) => el.style.animationFillMode)).toEqual(['backwards', 'backwards']);
   });
 
   it('shows dashes and an empty state with zero rows', async () => {

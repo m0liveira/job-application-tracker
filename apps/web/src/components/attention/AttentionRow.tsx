@@ -43,7 +43,10 @@ export function AttentionRow({ kind, row, today, ghostedAfterDays, onEdit, flash
   const ref = useRef<HTMLDivElement>(null);
   useRollbackFlash(ref, flash);
   const edit = (action: EditAction) => onEdit(row.id, action);
-  const style: CSSProperties | undefined = enterDelay === undefined ? undefined : { animationDelay: `${enterDelay}ms` };
+  // Fill `backwards` only: a filled opacity animation keeps a stacking context for as long as the
+  // list stays expanded, trapping this row's ⋯ menu under the rows after it.
+  const style: CSSProperties | undefined =
+    enterDelay === undefined ? undefined : { animationDelay: `${enterDelay}ms`, animationFillMode: 'backwards' };
 
   return (
     <li className="presence-row" data-key={row.id} data-leaving={leaving || undefined} inert={leaving}>
