@@ -1,4 +1,4 @@
-import type { Application, Status } from '@jat/shared';
+import { isISODate, type Application, type Status } from '@jat/shared';
 
 export const SORTS = ['date_desc', 'date_asc', 'company'] as const;
 export type SortKey = (typeof SORTS)[number];
@@ -16,7 +16,8 @@ const byCompany = (a: Application, b: Application) =>
 
 /**
  * Pure: the rows matching `q`, sorted. Search is a trimmed, case-insensitive substring of company or role;
- * status and source compare exactly. Date sorts keep blank dates (Saved) last, in sheet order.
+ * status and source compare exactly. Date sorts keep blank dates (Saved) last, in sheet order;
+ * a date that isn't YYYY-MM-DD (typed by hand) sorts as blank.
  */
 export function filterRows(rows: Application[], q: RowQuery): Application[] {
   const needle = q.search.trim().toLowerCase();
@@ -31,7 +32,9 @@ export function filterRows(rows: Application[], q: RowQuery): Application[] {
   const dir = q.sort === 'date_desc' ? -1 : 1;
   // Array.prototype.sort is stable, so equal dates and the blank tail keep their sheet order.
   return matched.sort((a, b) => {
-    if (!a.date_applied || !b.date_applied) return Number(!a.date_applied) - Number(!b.date_applied);
+    const da = isISODate(a.date_applied);
+    const db = isISODate(b.date_applied);
+    if (!da || !db) return Number(!da) - Number(!db);
     return dir * a.date_applied.localeCompare(b.date_applied);
   });
 }

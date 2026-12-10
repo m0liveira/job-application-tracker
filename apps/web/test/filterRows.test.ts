@@ -39,6 +39,12 @@ describe('filterRows', () => {
     expect(ids(filterRows(ROWS, { ...ALL, sort: 'date_asc' }))).toEqual(['6', '1', '4', '2', '3', '5']);
   });
 
+  it('sorts a hand-typed non-ISO date (10/12/2026) with the blank dates, in both directions', () => {
+    const rows = [...ROWS, app({ id: '7', company: 'Typed', date_applied: '10/12/2026' })];
+    expect(ids(filterRows(rows, ALL))).toEqual(['2', '4', '1', '6', '3', '5', '7']);
+    expect(ids(filterRows(rows, { ...ALL, sort: 'date_asc' }))).toEqual(['6', '1', '4', '2', '3', '5', '7']);
+  });
+
   it('company: base-sensitivity compare, then role', () => {
     expect(ids(filterRows(ROWS, { ...ALL, sort: 'company' }))).toEqual(['1', '2', '5', '6', '4', '3']);
   });
