@@ -100,7 +100,7 @@ describe('Dashboard', () => {
     expect(client.update).toHaveBeenLastCalledWith('F', { status: 'Applied', date_applied: '2026-12-10' });
   });
 
-  it('records a reply from the row actions menu', async () => {
+  async function openReply() {
     const client = renderDashboard();
     client.update.mockImplementation(async (id: string, changes: Partial<Application>) => ({
       ...FIXTURE_ROWS.find((r) => r.id === id)!,
@@ -109,9 +109,44 @@ describe('Dashboard', () => {
     await loaded();
     const user = userEvent.setup();
     const awaiting = screen.getByRole('region', { name: /Awaiting reply/ });
-    await user.click(within(awaiting).getAllByRole('button', { name: /Actions for Acme/ })[0]!);
-    await user.click(screen.getByRole('menuitem', { name: 'Reply received' }));
+    await user.click(within(awaiting).getByRole('button', { name: /Actions for Acme/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Reply received…' }));
+    return { client, user, dialog: screen.getByRole('dialog', { name: 'Reply received — new status?' }) };
+  }
+
+  it('reply received asks for the new status and sends one edit', async () => {
+    const { client, user, dialog } = await openReply();
+    expect(client.update).not.toHaveBeenCalled();
+    // The row stays put while the user decides.
+    expect(within(screen.getByRole('region', { name: /Awaiting reply/ })).getByText('Acme')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: /Interviewing/ }));
+    expect(client.update).toHaveBeenCalledOnce();
+    expect(client.update).toHaveBeenCalledWith('A', { status: 'Interviewing', reply_date: '2026-12-10' });
+  });
+
+  it('reply received can keep the status as Applied', async () => {
+    const { client, user, dialog } = await openReply();
+    await user.click(within(dialog).getByRole('button', { name: 'Keep as Applied' }));
+    expect(client.update).toHaveBeenCalledOnce();
     expect(client.update).toHaveBeenCalledWith('A', { reply_date: '2026-12-10' });
+  });
+
+  it('reply received then Withdrawn records the reply first, then the status', async () => {
+    const { client, user, dialog } = await openReply();
+    await user.click(within(dialog).getByRole('button', { name: /Withdrawn/ }));
+    await waitFor(() => expect(client.update).toHaveBeenCalledTimes(2));
+    expect(client.update.mock.calls).toEqual([
+      ['A', { reply_date: '2026-12-10' }],
+      ['A', { status: 'Withdrawn' }],
+    ]);
+  });
+
+  it('Esc on reply received sends nothing and returns focus', async () => {
+    const { client, user } = await openReply();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(client.update).not.toHaveBeenCalled();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions for Acme');
   });
 
   it('changes status from the row actions, marking the current one', async () => {

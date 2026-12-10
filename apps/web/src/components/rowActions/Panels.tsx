@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
-import { STATUSES, todayISO, type Application, type EditAction } from '@jat/shared';
+import { STATUSES, todayISO, type Application, type EditAction, type Status } from '@jat/shared';
 import { Button } from '../ui/Button';
 import { controlClass } from '../ui/Field';
 import { ICON } from '../ui/icon';
@@ -14,20 +14,22 @@ export interface PanelProps {
   done: () => void;
 }
 
-/** Every status as a badge; the current one is marked. Up/Down move, Enter or click picks (instant, §6 rule 5). */
+const ROW_BUTTON =
+  'flex h-11 w-full cursor-pointer items-center justify-between rounded-md px-1.5 hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:-outline-offset-2 md:h-8';
+
+/** Up/Down move between the buttons of a pick list, instantly (§6 rule 5). */
+function moveFocus(e: KeyboardEvent<HTMLUListElement>) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const buttons = [...e.currentTarget.querySelectorAll('button')];
+  const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  buttons[(i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+}
+
+/** Every status as a badge; the current one is marked. Enter or click picks. */
 export function StatusPanel({ row, onEdit, done }: PanelProps) {
-  const listRef = useRef<HTMLUListElement>(null);
-
-  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const buttons = [...(listRef.current?.querySelectorAll('button') ?? [])];
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    buttons[(i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
-  };
-
   return (
-    <ul ref={listRef} onKeyDown={onKeyDown} className="flex flex-col">
+    <ul onKeyDown={moveFocus} className="flex flex-col">
       {STATUSES.map((status) => {
         const current = status === row.status;
         return (
@@ -39,7 +41,7 @@ export function StatusPanel({ row, onEdit, done }: PanelProps) {
                 if (!current) onEdit({ kind: 'setStatus', status });
                 done();
               }}
-              className="flex h-11 w-full cursor-pointer items-center justify-between rounded-md px-1.5 hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:-outline-offset-2 md:h-8"
+              className={ROW_BUTTON}
             >
               <StatusBadge status={status} />
               {current && (
@@ -52,6 +54,41 @@ export function StatusPanel({ row, onEdit, done }: PanelProps) {
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+/** Statuses a reply can move an application to. */
+const AFTER_REPLY: readonly Status[] = ['Screening', 'Interviewing', 'Offer', 'Accepted', 'Rejected', 'Withdrawn'];
+
+/**
+ * Reply received (spec, Small edits): records the reply and asks for the new status in one step,
+ * so the row only leaves its list once the choice is made. Esc sends nothing.
+ */
+export function ReplyPanel({ row, onEdit, done }: PanelProps) {
+  const pick = (status: Status | null) => {
+    if (status === null) onEdit({ kind: 'replyReceived' });
+    else if (status === 'Withdrawn') {
+      // planEdit doesn't stamp reply_date for Withdrawn: record the reply first (same-row edits are serialised).
+      onEdit({ kind: 'replyReceived' });
+      onEdit({ kind: 'setStatus', status });
+    } else onEdit({ kind: 'setStatus', status }); // sets reply_date to today too
+    done();
+  };
+  return (
+    <ul onKeyDown={moveFocus} className="flex flex-col">
+      {AFTER_REPLY.map((status) => (
+        <li key={status}>
+          <button type="button" onClick={() => pick(status)} className={ROW_BUTTON}>
+            <StatusBadge status={status} />
+          </button>
+        </li>
+      ))}
+      <li className="mt-1 border-t border-border pt-1">
+        <button type="button" onClick={() => pick(null)} className={`${ROW_BUTTON} text-sm text-foreground`}>
+          Keep as {row.status}
+        </button>
+      </li>
     </ul>
   );
 }

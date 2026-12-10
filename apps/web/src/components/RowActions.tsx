@@ -5,7 +5,7 @@ import { IconButton } from './ui/Button';
 import { ICON } from './ui/icon';
 import { Menu, type MenuItem } from './ui/Menu';
 import { ActionPopover } from './rowActions/ActionPopover';
-import { FollowUpPanel, StageNotesPanel, StatusPanel, type PanelProps } from './rowActions/Panels';
+import { FollowUpPanel, ReplyPanel, StageNotesPanel, StatusPanel, type PanelProps } from './rowActions/Panels';
 
 export interface RowActionsProps {
   row: Application;
@@ -13,6 +13,7 @@ export interface RowActionsProps {
 }
 
 const PANELS = {
+  reply: { title: 'Reply received — new status?', Panel: ReplyPanel },
   status: { title: 'Change status', Panel: StatusPanel },
   followUp: { title: 'Set follow-up', Panel: FollowUpPanel },
   text: { title: 'Edit stage & notes', Panel: StageNotesPanel },
@@ -33,10 +34,10 @@ export function RowActions({ row, onEdit }: RowActionsProps) {
 
   const items: MenuItem[] = [
     {
-      label: 'Reply received',
+      label: 'Reply received…',
       icon: MailCheck,
       disabled: !!row.reply_date || row.status === 'Saved',
-      onSelect: () => onEdit({ kind: 'replyReceived' }),
+      onSelect: () => setPanel('reply'),
     },
     { label: 'Change status…', icon: ArrowRightLeft, onSelect: () => setPanel('status') },
     { label: 'Set follow-up…', icon: CalendarClock, onSelect: () => setPanel('followUp') },
