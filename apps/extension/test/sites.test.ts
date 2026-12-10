@@ -18,6 +18,13 @@ describe('site extractors', () => {
       role: 'Backend Developer', company: 'Acme', location: 'Lisbon, Lisboa', salary_range: '€40,000 - €55,000 a year',
     });
   });
+  it('ignores a job-type-only Indeed salary block', () => {
+    const d = load('indeed');
+    d.querySelector('#salaryInfoAndJobType')!.innerHTML = '<span>Full-time</span>';
+    expect(extractJob(d, 'https://pt.indeed.com/viewjob?jk=abc', SITES)).not.toHaveProperty('salary_range');
+    d.querySelector('#salaryInfoAndJobType')!.innerHTML = '<span> - Full-time</span>';
+    expect(extractJob(d, 'https://pt.indeed.com/viewjob?jk=abc', SITES)).not.toHaveProperty('salary_range');
+  });
   it('reads Greenhouse and strips "at "', () => {
     expect(extractJob(load('greenhouse'), 'https://boards.greenhouse.io/acme/jobs/1', SITES)).toEqual({
       role: 'Platform Engineer', company: 'Acme', location: 'Berlin, Germany',
