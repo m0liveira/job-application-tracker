@@ -94,20 +94,75 @@ describe('Applications', () => {
     await waitFor(() => expect(query().get('q')).toBe('acm'));
   });
 
-  it('filters by status and keeps it in the URL', async () => {
+  const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name} \\d`) });
+  const tabLabels = () => screen.getAllByRole('tab').map((t) => t.textContent);
+
+  it('has an All tab and one per status, each with its count', async () => {
+    renderAt('#/applications');
+    await table();
+    expect(tabLabels()).toEqual([
+      'All 8', 'Saved 1', 'Applied 3', 'Screening 0', 'Interviewing 1', 'Offer 0', 'Accepted 0', 'Rejected 2', 'Withdrawn 1', 'Ghosted 0',
+    ]);
+    expect(tab('All').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel', { name: /^All/ })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Status' })).toBeNull();
+  });
+
+  it('shows one status per tab and keeps it in the URL', async () => {
     renderAt('#/applications');
     await table();
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Rejected');
+    await user.click(tab('Rejected'));
     expect(companies()).toEqual(['Wayne', 'Initech']);
     expect(query().get('status')).toBe('Rejected');
+    expect(tab('Rejected').getAttribute('aria-selected')).toBe('true');
+    await user.click(tab('All'));
+    expect(companies()).toHaveLength(8);
+    expect(query().get('status')).toBeNull();
+  });
+
+  it('moves between tabs with the arrow keys, Home and End, with one tab stop', async () => {
+    renderAt('#/applications?status=Applied');
+    await table();
+    const user = userEvent.setup();
+    expect(screen.getAllByRole('tab').filter((t) => t.tabIndex === 0)).toEqual([tab('Applied')]);
+    tab('Applied').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tab('Screening'));
+    expect(query().get('status')).toBe('Screening');
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(tab('Ghosted'));
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tab('All'));
+    await user.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(tab('Ghosted'));
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(tab('All'));
+    expect(query().get('status')).toBeNull();
+  });
+
+  it('counts only what the search and source let through', async () => {
+    renderAt('#/applications?source=Indeed');
+    await table();
+    expect(tabLabels()).toEqual([
+      'All 2', 'Saved 0', 'Applied 0', 'Screening 0', 'Interviewing 1', 'Offer 0', 'Accepted 0', 'Rejected 0', 'Withdrawn 1', 'Ghosted 0',
+    ]);
   });
 
   it('reads filters from the URL on load', async () => {
     renderAt('#/applications?status=Applied');
     await table();
     expect(companies()).toEqual(['Acme Corp', 'Globex', 'Acme']);
-    expect((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value).toBe('Applied');
+    expect(tab('Applied').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('an empty tab says so and offers the full list', async () => {
+    renderAt('#/applications?status=Offer');
+    await screen.findByText('No Offer applications');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(companies()).toHaveLength(8);
+    expect(query().toString()).toBe('');
   });
 
   it('offers the distinct sources and filters by one', async () => {
@@ -137,7 +192,7 @@ describe('Applications', () => {
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(companies()).toHaveLength(8);
     expect((screen.getByRole('searchbox', { name: 'Search applications' }) as HTMLInputElement).value).toBe('');
-    expect((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value).toBe('all');
+    expect(tab('All').getAttribute('aria-selected')).toBe('true');
     expect(query().toString()).toBe('');
   });
 

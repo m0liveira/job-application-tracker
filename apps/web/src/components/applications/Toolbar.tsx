@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
-import { STATUSES, type Status } from '@jat/shared';
 import type { SortKey } from '../../data/filterRows';
 import { ICON } from '../ui/icon';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 
-const STATUS_OPTIONS = [{ value: 'all', label: 'All statuses' }, ...STATUSES.map((s) => ({ value: s, label: s }))];
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'date_desc', label: 'Newest first' },
   { value: 'date_asc', label: 'Oldest first' },
@@ -15,20 +13,18 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 export interface ToolbarProps {
   search: string;
-  status: Status | 'all';
   source: string;
   sort: SortKey;
   sources: string[];
   onSearch(value: string): void;
-  onStatus(value: Status | 'all'): void;
   onSource(value: string): void;
   onSort(value: SortKey): void;
 }
 
 const isTyping = (el: Element | null) => el instanceof HTMLElement && (el.isContentEditable || el.matches('input, textarea, select'));
 
-/** Search (with `/` to focus), status, source and sort (§5 Toolbar). Everything applies instantly (§6 rule 5). */
-export function Toolbar({ search, status, source, sort, sources, onSearch, onStatus, onSource, onSort }: ToolbarProps) {
+/** Search (with `/` to focus), source and sort (§5 Toolbar); status is the tabs below. Everything applies instantly (§6 rule 5). */
+export function Toolbar({ search, source, sort, sources, onSearch, onSource, onSort }: ToolbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -76,14 +72,6 @@ export function Toolbar({ search, status, source, sort, sources, onSearch, onSta
       </div>
       <div className="grid grid-cols-2 gap-2 md:flex md:gap-3">
         <Select
-          label="Status"
-          hideLabel
-          options={STATUS_OPTIONS}
-          value={status}
-          onChange={(e) => onStatus(e.target.value as Status | 'all')}
-          fieldClassName="min-w-0 md:w-34 lg:w-38"
-        />
-        <Select
           label="Source"
           hideLabel
           options={[{ value: 'all', label: 'All sources' }, ...sources.map((s) => ({ value: s, label: s }))]}
@@ -97,7 +85,7 @@ export function Toolbar({ search, status, source, sort, sources, onSearch, onSta
           options={SORT_OPTIONS}
           value={sort}
           onChange={(e) => onSort(e.target.value as SortKey)}
-          fieldClassName="col-span-2 min-w-0 md:w-34 lg:w-38"
+          fieldClassName="min-w-0 md:w-34 lg:w-38"
         />
       </div>
     </div>

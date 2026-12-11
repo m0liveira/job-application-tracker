@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { SearchX } from 'lucide-react';
+import { Inbox, SearchX } from 'lucide-react';
 import { STATUSES, todayISO, type EditAction, type Status } from '@jat/shared';
 import { ApplicationCards } from '../components/applications/ApplicationCards';
 import { ApplicationsSkeleton } from '../components/applications/ApplicationsSkeleton';
 import { ApplicationsTable } from '../components/applications/ApplicationsTable';
+import { StatusTabs, statusTabId, type StatusTab } from '../components/applications/StatusTabs';
 import { Toolbar } from '../components/applications/Toolbar';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { NoApplicationsYet } from '../components/NoApplicationsYet';
@@ -32,6 +33,7 @@ export function Applications() {
   const reduced = useReducedMotion();
   const reveal = useFirstReveal(initialLoad) && !reduced;
   const today = todayISO();
+  const tabsId = useId();
 
   const [params, setParams] = useSearchParams();
   const urlSearch = params.get('q') ?? '';
@@ -96,7 +98,14 @@ export function Applications() {
     edit(id, action);
   };
 
-  const matched = useMemo(() => filterRows(rows, { search, status, source, sort }), [rows, search, status, source, sort]);
+  // Search and source narrow every tab; the tab then picks a status.
+  const inTabs = useMemo(() => filterRows(rows, { search, status: 'all', source, sort }), [rows, search, source, sort]);
+  const counts = useMemo(() => {
+    const c = Object.fromEntries([['all', inTabs.length], ...STATUSES.map((s) => [s, 0])]) as Record<StatusTab, number>;
+    for (const r of inTabs) c[r.status]++;
+    return c;
+  }, [inTabs]);
+  const matched = useMemo(() => (status === 'all' ? inTabs : inTabs.filter((r) => r.status === status)), [inTabs, status]);
   const visible = useMemo(() => {
     if (pinned.size === 0) return matched;
     const ids = new Set(matched.map((r) => r.id));
@@ -110,6 +119,7 @@ export function Applications() {
   }, [rows, source]);
 
   const filtered = !!search.trim() || status !== 'all' || source !== 'all';
+  const onlyStatus = status !== 'all' && !search.trim() && source === 'all';
   const loadFailed = !!error && rows.length === 0;
   const List = wide ? ApplicationsTable : ApplicationCards;
 
@@ -130,12 +140,21 @@ export function Applications() {
         </p>
         {visible.length === 0 ? (
           <Card>
-            <EmptyState
-              icon={SearchX}
-              title="No applications match these filters"
-              description="Try another search or filter, or clear them to see everything."
-              action={<Button onClick={clearFilters}>Clear filters</Button>}
-            />
+            {onlyStatus ? (
+              <EmptyState
+                icon={Inbox}
+                title={`No ${status} applications`}
+                description={`Applications show up here once their status is ${status}.`}
+                action={<Button onClick={clearFilters}>Show all</Button>}
+              />
+            ) : (
+              <EmptyState
+                icon={SearchX}
+                title="No applications match these filters"
+                description="Try another search or filter, or clear them to see everything."
+                action={<Button onClick={clearFilters}>Clear filters</Button>}
+              />
+            )}
           </Card>
         ) : (
           <List rows={visible} today={today} onEdit={onEdit} flashes={flashes} />
@@ -152,17 +171,24 @@ export function Applications() {
           {(initialLoad || rows.length > 0) && (
             <Toolbar
               search={search}
-              status={status}
               source={source}
               sort={sort}
               sources={sources}
               onSearch={onSearch}
-              onStatus={(v) => setParam('status', v, 'all')}
               onSource={(v) => setParam('source', v, 'all')}
               onSort={(v) => setParam('sort', v, 'date_desc')}
             />
           )}
-          {body}
+          {!initialLoad && rows.length > 0 ? (
+            <div className="flex flex-col gap-4">
+              <StatusTabs idBase={tabsId} value={status} counts={counts} onChange={(v) => setParam('status', v, 'all')} />
+              <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={statusTabId(tabsId, status)}>
+                {body}
+              </div>
+            </div>
+          ) : (
+            body
+          )}
         </div>
       )}
     </div>
