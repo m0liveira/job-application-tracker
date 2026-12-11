@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TrackerError, TRACKER_ERROR_MESSAGES, type Application } from '@jat/shared';
+import { MemoryRouter } from 'react-router';
 import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider } from '../src/data/ClientContext';
 import { ToastProvider } from '../src/components/ui/Toast';
@@ -14,13 +15,15 @@ const noAutoGhost = () => saveSettings({ webAppUrl: 'https://script.google.com/m
 
 function renderDashboard(client: FakeClient = fakeClient()) {
   render(
+    <MemoryRouter initialEntries={['/dashboard']}>
     <ToastProvider>
       <ClientProvider client={client}>
         <ApplicationsProvider>
           <Dashboard />
         </ApplicationsProvider>
       </ClientProvider>
-    </ToastProvider>,
+    </ToastProvider>
+    </MemoryRouter>,
   );
   return client;
 }
@@ -156,6 +159,16 @@ describe('Dashboard', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions for Acme');
   });
 
+  it('opens the details when a needs-attention row is clicked', async () => {
+    noAutoGhost();
+    renderDashboard();
+    await loaded();
+    const user = userEvent.setup();
+    await user.click(within(screen.getByRole('region', { name: /Awaiting reply/ })).getByText('Globex'));
+    const dialog = await screen.findByRole('dialog', { name: 'Globex' });
+    expect(within(dialog).getByText('SRE')).toBeTruthy();
+  });
+
   it('changes status from the row actions, marking the current one', async () => {
     const client = renderDashboard();
     client.update.mockImplementation(async (id: string, changes: Partial<Application>) => ({
@@ -227,20 +240,40 @@ describe('Dashboard', () => {
     expect(revealed.map((el) => el.style.animationFillMode)).toEqual(['backwards', 'backwards']);
   });
 
-  it('shows dashes and an empty state with zero rows', async () => {
+  it('with zero rows, shows the empty state and leaves out the tiles and charts with nothing to show', async () => {
     renderDashboard(fakeClient([]));
     await loaded();
-    expect(statValue('Response rate')).toBe('—');
-    expect(statValue('Median reply time')).toBe('—');
+    expect(statValue('Applications')).toBe('0');
+    expect(screen.queryByRole('group', { name: 'Response rate' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Median reply time' })).toBeNull();
     expect(screen.getByText('Save your first application with the browser extension')).toBeTruthy();
+    for (const chart of ['Applications per week', 'Pipeline', 'Response rate by source']) {
+      expect(screen.queryByRole('region', { name: chart })).toBeNull();
+    }
   });
 
-  it('shows dashes with only saved applications', async () => {
+  it('with only saved applications, shows just the saved list and the tiles that have data', async () => {
     renderDashboard(fakeClient([FIXTURE_ROWS[5]!]));
     await loaded();
-    expect(statValue('Response rate')).toBe('—');
-    expect(statValue('Median reply time')).toBe('—');
-    expect(screen.getByText('Needs 3+ applications from a source')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Response rate' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Response rate by source' })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Follow-ups due/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Awaiting reply/ })).toBeNull();
+    expect(screen.getByRole('region', { name: /Saved to apply/ })).toBeTruthy();
+  });
+
+  it('leaves out an empty list and lets the one beside it take the row', async () => {
+    noAutoGhost();
+    renderDashboard(fakeClient(FIXTURE_ROWS.filter((r) => r.id !== 'D'))); // D is the only follow-up
+    await loaded();
+    expect(screen.queryByRole('region', { name: /Follow-ups due/ })).toBeNull();
+    expect(screen.getByRole('region', { name: /Awaiting reply/ }).className).toContain('md:flex-1');
+  });
+
+  it('says all clear when no list has anything', async () => {
+    renderDashboard(fakeClient([app({ id: 'X', company: 'Done Co', status: 'Rejected', date_applied: '2026-11-01', reply_date: '2026-11-05' })]));
+    await loaded();
+    expect(screen.getByText('Nothing needs you right now. Nice.')).toBeTruthy();
   });
 
   it('shows skeletons while the first load is in flight', async () => {

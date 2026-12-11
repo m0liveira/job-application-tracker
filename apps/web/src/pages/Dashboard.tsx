@@ -13,12 +13,13 @@ import { WeeklyChart } from '../components/WeeklyChart';
 import { useApplications } from '../data/useApplications';
 import { useFirstReveal, useReducedMotion } from '../motion';
 import { useSettings } from '../settings';
+import { DetailsProvider } from '../components/details/ApplicationDetails';
 
 const STAGGER_MS = 40;
 const MAX_STEPS = 6;
 const LONG_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function Dashboard() {
+function DashboardPage() {
   const { rows, initialLoad, error, refresh, clearError } = useApplications();
   const [{ ghostedAfterDays }] = useSettings();
   const { edit, flashes } = useEditFeedback();
@@ -32,6 +33,14 @@ export function Dashboard() {
     reveal ? { className: 'animate-page-in', style: { animationDelay: `${Math.min(i, MAX_STEPS - 1) * STAGGER_MS}ms` } } : {};
 
   const loadFailed = !!error && rows.length === 0;
+  const charts = useMemo(() => {
+    const shown = {
+      weekly: stats.perWeek.some((w) => w.count > 0),
+      pipeline: stats.total > 0,
+      source: stats.bySource.length > 0,
+    };
+    return { ...shown, count: Object.values(shown).filter(Boolean).length };
+  }, [stats]);
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -61,13 +70,33 @@ export function Dashboard() {
 
           <StatTiles stats={stats} ghostedAfterDays={ghostedAfterDays} countUp={reveal} {...step(3)} />
 
-          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <WeeklyChart stats={stats} animate={reveal} {...step(4)} />
-            <PipelineChart stats={stats} animate={reveal} className={`lg:row-span-2 ${step(5).className ?? ''}`} style={step(5).style} />
-            <SourceChart stats={stats} animate={reveal} {...step(5)} />
-          </div>
+          {charts.count > 0 && (
+            // Charts with nothing to draw are left out; the rest fill the space. The pipeline spans
+            // both rows only when the weekly and source charts are both beside it.
+            <div className={`grid gap-4 lg:gap-6 ${charts.count > 1 ? 'lg:grid-cols-2' : ''}`}>
+              {charts.weekly && <WeeklyChart stats={stats} animate={reveal} {...step(4)} />}
+              {charts.pipeline && (
+                <PipelineChart
+                  stats={stats}
+                  animate={reveal}
+                  className={`${charts.count === 3 ? 'lg:row-span-2' : ''} ${step(5).className ?? ''}`}
+                  style={step(5).style}
+                />
+              )}
+              {charts.source && <SourceChart stats={stats} animate={reveal} {...step(5)} />}
+            </div>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+/** The page, with its rows able to open an application's details (`?app=`). */
+export function Dashboard() {
+  return (
+    <DetailsProvider>
+      <DashboardPage />
+    </DetailsProvider>
   );
 }

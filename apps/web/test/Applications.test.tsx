@@ -218,6 +218,76 @@ describe('Applications', () => {
     expect((screen.getByRole('button', { name: 'Actions for Original' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  describe('details', () => {
+    const details = (name: string) => screen.findByRole('dialog', { name });
+
+    it('opens when a row is clicked, keeps it in the URL, and closes with Esc', async () => {
+      renderAt('#/applications');
+      await table();
+      const user = userEvent.setup();
+      await user.click(screen.getByText('Platform Engineer'));
+      const dialog = await details('Umbrella');
+      expect(query().get('app')).toBe('D');
+      expect(within(dialog).getByText('Interviewing')).toBeTruthy();
+      expect(within(dialog).getByText('Indeed')).toBeTruthy();
+      expect(within(dialog).getByText(/15 Nov/)).toBeTruthy();
+      expect(within(dialog).getByText(/4 days after applying/)).toBeTruthy();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(query().get('app')).toBeNull();
+    });
+
+    it('opens from "View details" in the row menu and gives focus back to the menu button', async () => {
+      renderAt('#/applications');
+      await table();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Actions for Hooli' }));
+      await user.click(screen.getByRole('menuitem', { name: 'View details' }));
+      const dialog = await details('Hooli');
+      await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions for Hooli');
+    });
+
+    it('opens straight from a link, with every field and the posting', async () => {
+      renderAt('#/applications?app=A');
+      const dialog = await details('Acme');
+      expect(within(dialog).getByText('Backend Engineer')).toBeTruthy();
+      expect(within(dialog).getByText('Lisbon, PT')).toBeTruthy();
+      expect(within(dialog).getByText('EUR 40k')).toBeTruthy();
+      expect(within(dialog).getByRole('link', { name: /Open posting/ }).getAttribute('href')).toBe('https://jobs.example/acme');
+    });
+
+    it('the company link still opens the posting, not the details', async () => {
+      renderAt('#/applications');
+      await table();
+      const link = screen.getByRole('link', { name: /^Acme$/ });
+      link.addEventListener('click', (e) => e.preventDefault()); // jsdom can't open tabs
+      await userEvent.setup().click(link);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(query().get('app')).toBeNull();
+    });
+
+    it('edits made in the details show there straight away', async () => {
+      const client = renderAt('#/applications?app=D');
+      const dialog = await details('Umbrella');
+      const user = userEvent.setup();
+      await user.click(within(dialog).getByRole('button', { name: 'Actions for Umbrella' }));
+      expect(within(dialog).queryByRole('menuitem', { name: 'View details' })).toBeNull();
+      await user.click(within(dialog).getByRole('menuitem', { name: 'Change status…' }));
+      await user.click(within(screen.getByRole('dialog', { name: 'Change status' })).getByRole('button', { name: /Offer/ }));
+      expect(client.update).toHaveBeenCalledWith('D', { status: 'Offer' });
+      expect(within(dialog).getByText('Offer')).toBeTruthy();
+    });
+
+    it('drops an id that is not in the sheet', async () => {
+      renderAt('#/applications?app=nope');
+      await table();
+      await waitFor(() => expect(query().get('app')).toBeNull());
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
   it('changes status through RowActions, which calls edit', async () => {
     const client = renderAt('#/applications');
     await table();

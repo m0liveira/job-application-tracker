@@ -98,6 +98,12 @@
     min-height: 100dvh;
   }
 
+  /* Anything clickable shows the hand (Tailwind 4 leaves buttons on the default arrow). Disabled things don't. */
+  :where(button, a[href], summary, select, label[for], [role='button'], [role='tab'], [role='menuitem'], [role='option'],
+      input[type='checkbox'], input[type='radio'], input[type='file'], input[type='color']):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   /*
    * Ambient background (§3 Glass): three soft glows, fixed behind everything. Gradients only, no
    * blur filter, so it costs nothing while scrolling. Strengths are capped by the contrast check:
@@ -160,5 +166,94 @@
     background-color: var(--ds-color-surface-raised);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/*
+ * Application details (§5, §6): a modal card, centred, that scales in like a popover from the
+ * middle (200 ms ease-out, exit 150 ms). Under 640 px it's a bottom sheet that slides up
+ * (300 ms ease-drawer, exit 200 ms). Transitions with allow-discrete animate the native close too.
+ */
+@utility details-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(100% - 2rem, 34rem);
+  max-height: min(100dvh - 4rem, 44rem);
+  border-radius: var(--ds-radius-xl);
+  opacity: 0;
+  scale: 0.96;
+  transition:
+    opacity var(--ds-duration-fast) var(--ds-ease-out),
+    scale var(--ds-duration-fast) var(--ds-ease-out),
+    translate var(--ds-duration-base) var(--ds-ease-out),
+    overlay var(--ds-duration-fast) allow-discrete,
+    display var(--ds-duration-fast) allow-discrete;
+  &[open] {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--ds-duration-base);
+    @starting-style {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  &::backdrop {
+    background-color: rgb(2 6 23 / 0);
+    transition:
+      background-color var(--ds-duration-fast) var(--ds-ease-out),
+      overlay var(--ds-duration-fast) allow-discrete,
+      display var(--ds-duration-fast) allow-discrete;
+  }
+  &[open]::backdrop {
+    background-color: rgb(2 6 23 / 0.35);
+    transition-duration: var(--ds-duration-base);
+    @starting-style {
+      background-color: rgb(2 6 23 / 0);
+    }
+  }
+  @media (width < 40rem) {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 85dvh;
+    border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
+    border-bottom-width: 0;
+    opacity: 1;
+    scale: none;
+    translate: 0 100%;
+    transition-timing-function: var(--ds-ease-drawer);
+    &[open] {
+      scale: none;
+      translate: 0 0;
+      transition-duration: var(--ds-duration-slow);
+      @starting-style {
+        translate: 0 100%;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    scale: none;
+    translate: none;
+    &[open] {
+      scale: none;
+      translate: none;
+      @starting-style {
+        scale: none;
+        translate: none;
+      }
+    }
+  }
+}
+
+/*
+ * While the bottom sheet is open the page behind stays put. Only on small screens: there scrollbars
+ * overlay the page, so locking it shifts nothing. On desktop a lock would either shift the layout or
+ * leave the scrollbar's gutter uncovered by the backdrop.
+ */
+@layer base {
+  @media (width < 40rem) {
+    html:has(.details-dialog[open]) {
+      overflow: hidden;
+    }
   }
 }

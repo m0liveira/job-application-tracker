@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import type { Application } from '@jat/shared';
+import { detailsClick, useOpenDetails } from '../details/detailsContext';
 import { RowActions } from '../RowActions';
 import { useRollbackFlash } from '../rowActions/useEditFeedback';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -27,6 +28,7 @@ function ApplicationCard({
   flash: number;
 }) {
   const ref = useRef<HTMLLIElement>(null);
+  const openDetails = useOpenDetails();
   useRollbackFlash(ref, flash);
   const details = detailsLine(row);
 
@@ -34,7 +36,9 @@ function ApplicationCard({
     <li
       ref={ref}
       aria-label={row.company || 'Untitled'}
-      className="group/row flex flex-col gap-3 rounded-lg glass-card p-4"
+      data-row-id={row.id}
+      onClick={detailsClick(openDetails, row.id)}
+      className={`group/row flex flex-col gap-3 rounded-lg glass-card p-4 ${openDetails ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col pt-0.5">
