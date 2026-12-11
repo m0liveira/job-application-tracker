@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { createClient, TrackerError, TRACKER_ERROR_MESSAGES, type TrackerClient } from '@jat/shared';
 import { Connect } from '../src/pages/Connect';
 import { ClientFactoryProvider, type ClientFactory } from '../src/client';
@@ -15,9 +16,11 @@ function fakeClient(list: TrackerClient['list'] = vi.fn(async () => [])): Tracke
 function setup(makeClient: ClientFactory = vi.fn(() => fakeClient())) {
   const user = userEvent.setup();
   render(
-    <ClientFactoryProvider value={makeClient}>
-      <Connect />
-    </ClientFactoryProvider>,
+    <MemoryRouter>
+      <ClientFactoryProvider value={makeClient}>
+        <Connect />
+      </ClientFactoryProvider>
+    </MemoryRouter>,
   );
   return { user, makeClient, input: screen.getByLabelText(/web app url/i) };
 }
@@ -28,6 +31,7 @@ describe('Connect', () => {
     expect(screen.getByRole('heading', { name: 'Connect your sheet' })).toBeTruthy();
     const link = screen.getByRole('link', { name: /setup guide/i });
     expect(link.getAttribute('href')).toBe('https://github.com/m0liveira/job-application-tracker#setup');
+    expect(screen.getByRole('link', { name: 'What is Job Tracker?' }).getAttribute('href')).toBe('/');
   });
 
   it('rejects a spreadsheet URL with the not_tracker message, without any fetch', async () => {

@@ -1,9 +1,11 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { ConnectForm } from '../components/ConnectForm';
 import { Wordmark } from '../components/shell/Wordmark';
 import { ICON } from '../components/ui/icon';
+import { SETUP_GUIDE_URL } from '../links';
 
-export const SETUP_GUIDE_URL = 'https://github.com/m0liveira/job-application-tracker#setup';
+export { SETUP_GUIDE_URL };
 
 /** First run (or after Disconnect): every route shows this until a web app URL is saved. */
 export function Connect() {
@@ -29,6 +31,13 @@ export function Connect() {
           <ConnectForm autoFocus />
         </div>
       </div>
+      <Link
+        to="/"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground transition-[color] duration-(--ds-duration-fast) ease-out hover:text-foreground md:min-h-8"
+      >
+        <ArrowLeft {...ICON} />
+        What is Job Tracker?
+      </Link>
     </main>
   );
 }

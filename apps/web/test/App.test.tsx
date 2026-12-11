@@ -15,7 +15,7 @@ describe('App', () => {
   });
 
   it('shows the shell once connected, and the theme toggle names the current mode', async () => {
-    window.location.hash = '#/';
+    window.location.hash = '#/dashboard';
     saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 21 });
     const user = userEvent.setup();
     render(<App makeClient={() => ({ list: vi.fn().mockResolvedValue([]), add: vi.fn(), update: vi.fn() })} />);
