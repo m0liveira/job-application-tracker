@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createClient, TrackerError, TRACKER_ERROR_MESSAGES } from '@jat/shared';
 import type { Application, TrackerClient } from '@jat/shared';
 import { App, type PopupDeps } from '../src/popup/App';
-import { WEBSITE_URL } from '../src/popup/config';
+import { DASHBOARD_URL } from '../src/popup/config';
 
 const URL_OK = 'https://script.google.com/macros/s/abc/exec';
 const JOB = 'https://www.linkedin.com/jobs/view/123/?trk=abc';
@@ -129,7 +129,7 @@ describe('App', () => {
     expect(screen.getByDisplayValue('Acme')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /retry/i }));
     expect(await screen.findByText(/saved to your tracker/i)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /open dashboard/i }).getAttribute('href')).toBe(WEBSITE_URL);
+    expect(screen.getByRole('link', { name: /open dashboard/i }).getAttribute('href')).toBe(DASHBOARD_URL);
   });
 
   it('submits on Enter in a field and saves edited values', async () => {

@@ -7,7 +7,7 @@ import { NavTabs } from './NavTabs';
 import { ThemeToggle } from './ThemeToggle';
 import { Wordmark } from './Wordmark';
 
-const TITLES: Record<string, string> = { '/': 'Dashboard', '/applications': 'Applications', '/settings': 'Settings' };
+const TITLES: Record<string, string> = { '/dashboard': 'Dashboard', '/applications': 'Applications', '/settings': 'Settings' };
 
 export interface ShellProps {
   /** Refresh slot: the data pages wire this up (the button stays disabled without it). */
@@ -40,7 +40,7 @@ export function Shell({ onRefresh, refreshing = false, children }: ShellProps) {
       </a>
       <header className="sticky top-0 z-40 h-14 shrink-0 border-b border-border bg-surface">
         <div className="mx-auto flex h-full max-w-300 items-center gap-1 px-4 sm:gap-6 md:px-6">
-          <NavLink to="/" aria-label="Job Tracker, dashboard" className="flex h-11 min-w-11 items-center rounded-md max-sm:justify-center md:h-8">
+          <NavLink to="/" aria-label="Job Tracker, home" className="flex h-11 min-w-11 items-center rounded-md max-sm:justify-center md:h-8">
             <Wordmark compact />
           </NavLink>
           <NavTabs />

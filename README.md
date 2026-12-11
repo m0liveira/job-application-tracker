@@ -4,21 +4,30 @@ Track your job applications in a Google Sheet you own. A browser extension saves
 
 <!-- screenshot: docs/screenshot.png -->
 
-Website: <https://m0liveira.github.io/job-application-tracker/>
+Website: <https://m0liveira.github.io/job-application-tracker/>. The home page walks you through setup; your dashboard is at [`#/dashboard`](https://m0liveira.github.io/job-application-tracker/#/dashboard).
+
+## What you get
+
+- **Save from the job page.** Click the extension on a posting. Company, role, location and salary are filled in for you to check, and it warns you before saving the same job twice.
+- **See what needs you.** Follow-ups that are due, applications waiting on a reply and saved jobs you haven't applied to yet, on one screen.
+- **Statistics that mean something.** Response rate, median time to reply, ghosted applications, applications per week, your pipeline and which sources get replies.
+- **Small edits without the sheet.** Record a reply, change a status, set a follow-up date or add notes from the website.
+- **Works with your sheet.** Bring your existing rows, and add your own columns and formulas; the tracker never touches them.
+- **No account, no tracking.** No sign-up and no analytics.
 
 ## Setup
 
 About 10 minutes. Nothing to install or build: you copy a sheet, click through Google's deploy screen and load the extension from a download.
 
 1. **Copy the template sheet.** Open the [template sheet](TEMPLATE_SHEET_URL) and click **Make a copy**.
-   <!-- TODO(maintainer): replace TEMPLATE_SHEET_URL with the public "Make a copy" link (https://docs.google.com/spreadsheets/d/<ID>/copy). See "Maintainer: create the public template sheet" in apps/apps-script/README.md. -->
+   <!-- TODO(maintainer): replace TEMPLATE_SHEET_URL with the public "Make a copy" link (https://docs.google.com/spreadsheets/d/<ID>/copy), and set TEMPLATE_SHEET_URL in apps/web/src/links.ts so the home page links to it too. See "Maintainer: create the public template sheet" in apps/apps-script/README.md. -->
 2. **Deploy it as a web app.** In your copy, open Extensions → Apps Script. Click Deploy → New deployment → gear icon → Web app, then set:
    - Execute as: **Me**
    - Who has access: **Anyone**
 
    Click Deploy and approve access. Google will warn "Google hasn't verified this app". That is expected, because the script is your own copy. Click **Advanced → Go to (project name) (unsafe)**, then Allow.
 3. **Copy the web app URL.** It ends in `/exec`.
-4. **Open the [website](https://m0liveira.github.io/job-application-tracker/)** and paste the URL when it asks.
+4. **Connect the website.** Open the [website](https://m0liveira.github.io/job-application-tracker/), click **Connect your sheet** and paste the URL. It's kept in this browser only.
 5. **Install the extension.** It is not on the Chrome Web Store yet, so you load it yourself:
    1. Download `job-tracker-extension.zip` from the [latest release](https://github.com/m0liveira/job-application-tracker/releases/latest) and unzip it into a folder you'll keep.
    2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the unzipped folder.
@@ -88,6 +97,8 @@ Pushing a `v*` tag (for example `git tag v0.2.0 && git push origin v0.2.0`) runs
 This repository uses SHA-256 commit ids, which `actions/checkout` can't fetch. The workflows check out with plain `git` instead (`git init --object-format=sha256`, then fetch the event's ref by name). Keep that step if you add a workflow.
 
 The website's Pages build uses `BASE_PATH=/job-application-tracker/`. Pushes to `main` deploy it through `.github/workflows/deploy-web.yml`.
+
+The website uses hash routes, because GitHub Pages has no fallback for deep links: `#/` is the home page, and `#/dashboard`, `#/applications` and `#/settings` are the app.
 
 UI follows the [design system](docs/design-system.md).
 

@@ -78,6 +78,7 @@ Recharts accepts CSS variables directly: `fill="var(--ds-color-chart-1)"`.
 | `text-xl` | 24 | Page title |
 | `text-2xl` | 32 | Stat tile values |
 | `text-3xl` | 40 | Empty-state / connect-screen headline |
+| `text-4xl` | 56 | Home hero headline only (`text-3xl` below 768 px) |
 
 - Family: `font-sans` (Geist) everywhere; `font-mono` (Geist Mono) only for the web app URL field and dates in the table.
 - Weights: 400 body, 500 labels/buttons/badges, 600 headings and stat values. Never 700+.
@@ -150,6 +151,26 @@ Every field is editable (spec: "All are editable"). If the duplicate-check list 
 
 Duplicate state replaces the footer with a `warning` inline banner ("Already in your tracker — applied 2 Dec") and `Save anyway` / `Cancel`. Saved state: a centred check that draws in, "Saved to your tracker", and an `Open dashboard` link.
 
+**Home page** (`#/`, open to everyone; the app lives under `#/dashboard`, `#/applications`, `#/settings`):
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ◆ Job Tracker   Features  Setup  GitHub ↗          ☾  [Connect ▸]   │  ← same 56px sticky bar; CTA = "Open dashboard" once connected
+├──────────────────────────────────────────────────────────────────────┤
+│ Free and open source                 ┌ dashboard preview (static) ┐ │
+│ Track every application              │ tiles · weekly bars ·      │ │
+│ in a sheet you own (text-4xl)        │ awaiting-reply rows        │ │
+│ [Connect your sheet ▸] [See how…]    └────────────────────────────┘ │
+├──────────────────────────────────────────────────────────────────────┤
+│ Features: 6 cards, 3 / 2 / 1 columns                                 │
+│ Setup (surface-sunken band): numbered steps 1–5 on a hairline rail   │
+│ Supported sites (pills) · Private by design (check list)             │
+│ Footer: wordmark · Source code · Updating the script · Report        │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+Section jumps are buttons that scroll (smooth unless reduced motion) and focus the section heading; hash routing rules out `#anchor` links. Headings carry `scroll-target` so the sticky bar never covers them.
+
 ## 5. Components
 
 States follow the design-system priority: disabled > loading > active > focus > hover > default. Hover styles apply only under `@media (hover: hover) and (pointer: fine)` (Tailwind v4 `hover:` already does this).
@@ -208,6 +229,8 @@ Tokens: `ease-out` = `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` = `cubic-be
 | Popup open | body fades in 150 ms (no movement; Chrome already animates the popup frame) |
 | Popup Applied/Saved toggle | thumb slides with `translateX`, 200 ms ease-out; the Applied date field collapses with opacity + `grid-template-rows: 0fr→1fr` 200 ms |
 | Popup saved | check icon stroke draws (`stroke-dashoffset`), 300 ms ease-out, after a 50 ms delay |
+| Home hero | the page-change animation, staggered: each block of the first view rises in (opacity + `translateY(6px)`, 200 ms ease-out) on uneven delays 0/50/90/130/170 ms, so it reads as one motion |
+| Home section reveal | a section that starts below the fold rises in once as it scrolls into view: opacity + `translate 0 8px`, 300 ms ease-out, as a transition so a fast scroll retargets; never hidden without IntersectionObserver; opacity only under reduced motion |
 
 ## 7. Copy and tone
 

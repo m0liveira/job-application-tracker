@@ -3,8 +3,9 @@ import { TRACKER_ERROR_MESSAGES, type TrackerError } from '@jat/shared';
 import { Banner } from './ui/Banner';
 import { Button, IconButton } from './ui/Button';
 import { ICON } from './ui/icon';
+import { UPDATE_STEPS_URL } from '../links';
 
-export const UPDATE_STEPS_URL = 'https://github.com/m0liveira/job-application-tracker#updating-the-script';
+export { UPDATE_STEPS_URL };
 
 export interface ErrorBannerProps {
   error: TrackerError | null;

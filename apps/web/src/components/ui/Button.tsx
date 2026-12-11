@@ -23,6 +23,11 @@ const SIZES = {
 
 export type ButtonVariant = keyof typeof VARIANTS;
 
+/** Button look for links (e.g. a call to action that navigates): same press, hover and size as `Button`. */
+export function buttonClass(variant: ButtonVariant = 'secondary', size: keyof typeof SIZES = 'default'): string {
+  return `inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap ${TOUCH_TARGET} ${PRESSABLE} ${VARIANTS[variant]} ${SIZES[size]}`;
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: keyof typeof SIZES;
@@ -48,7 +53,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap ${TOUCH_TARGET} ${PRESSABLE} ${VARIANTS[variant]} ${SIZES[size]} ${loading ? 'disabled:opacity-100' : ''} ${className}`}
+      className={`${buttonClass(variant, size)} ${loading ? 'disabled:opacity-100' : ''} ${className}`}
     >
       {loading ? <LoaderCircle {...ICON} className="animate-spin" /> : icon}
       {children}

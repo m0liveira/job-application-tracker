@@ -273,7 +273,7 @@ function ClientProviderFactory({ makeClient, children }: { makeClient: ClientFac
 
 describe('Root wiring', () => {
   it('Refresh calls list() again and the button is enabled once connected', async () => {
-    window.location.hash = '#/';
+    window.location.hash = '#/dashboard';
     saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 21 });
     const client = fake();
     const user = userEvent.setup();
@@ -293,7 +293,7 @@ describe('Root wiring', () => {
   });
 
   it('shares one fetch across tabs', async () => {
-    window.location.hash = '#/';
+    window.location.hash = '#/dashboard';
     saveSettings({ webAppUrl: URL_OK, ghostedAfterDays: 21 });
     const client = fake();
     const user = userEvent.setup();

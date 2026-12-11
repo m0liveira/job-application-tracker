@@ -9,13 +9,19 @@ import { ToastProvider } from './components/ui/Toast';
 import { Applications } from './pages/Applications';
 import { Connect } from './pages/Connect';
 import { Dashboard } from './pages/Dashboard';
+import { Home } from './pages/Home';
 import { Settings } from './pages/Settings';
 import { useSettings } from './settings';
 import { useTheme } from './theme';
 
-/** Every route shows Connect until a web app URL is stored. */
-function Root() {
+/** Applies the theme on every page, the home page included. */
+function Themed() {
   useTheme();
+  return <Outlet />;
+}
+
+/** Every app route shows Connect until a web app URL is stored. */
+function Root() {
   const [settings] = useSettings();
   if (!settings.webAppUrl) return <Connect />;
   return (
@@ -38,11 +44,17 @@ function ConnectedShell() {
 
 export const routes: RouteObject[] = [
   {
-    element: <Root />,
+    element: <Themed />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'applications', element: <Applications /> },
-      { path: 'settings', element: <Settings /> },
+      { index: true, element: <Home /> },
+      {
+        element: <Root />,
+        children: [
+          { path: 'dashboard', element: <Dashboard /> },
+          { path: 'applications', element: <Applications /> },
+          { path: 'settings', element: <Settings /> },
+        ],
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
