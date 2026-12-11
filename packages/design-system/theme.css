@@ -39,6 +39,8 @@
   --color-status-rejected-fg: var(--ds-color-status-rejected-fg);
   --color-status-withdrawn-bg: var(--ds-color-status-withdrawn-bg);
   --color-status-withdrawn-fg: var(--ds-color-status-withdrawn-fg);
+  --color-status-ghosted-bg: var(--ds-color-status-ghosted-bg);
+  --color-status-ghosted-fg: var(--ds-color-status-ghosted-fg);
   --color-chart-1: var(--ds-color-chart-1);
   --color-chart-2: var(--ds-color-chart-2);
   --color-chart-3: var(--ds-color-chart-3);

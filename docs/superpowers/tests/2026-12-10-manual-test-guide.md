@@ -39,7 +39,7 @@ Use a **throwaway Google Sheet** for testing, not your real tracker. Some steps 
 curl -L "<url>?action=list"
 ```
 
-Expect `{"ok":true,"data":{"schemaVersion":1,"rows":[]}}`.
+Expect `{"ok":true,"data":{"schemaVersion":2,"rows":[]}}`.
 
 ### A4 Add
 

@@ -1,5 +1,5 @@
 import type { Status } from '@jat/shared';
-import { Bookmark, Check, ChevronDown } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Ghost } from 'lucide-react';
 
 // Full class names so Tailwind can see them (§3 Status colours).
 const STYLES: Record<Status, string> = {
@@ -12,6 +12,7 @@ const STYLES: Record<Status, string> = {
   Rejected: 'bg-status-rejected-bg text-status-rejected-fg',
   // Dashed border tells it apart from Saved, which shares the slate hue.
   Withdrawn: 'border border-dashed border-border-strong bg-status-withdrawn-bg text-status-withdrawn-fg',
+  Ghosted: 'bg-status-ghosted-bg text-status-ghosted-fg',
 };
 
 const GLYPH = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const;
@@ -19,6 +20,7 @@ const GLYPH = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const;
 function Marker({ status }: { status: Status }) {
   if (status === 'Saved') return <Bookmark {...GLYPH} />;
   if (status === 'Accepted') return <Check {...GLYPH} strokeWidth={2.5} />;
+  if (status === 'Ghosted') return <Ghost {...GLYPH} />;
   return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />;
 }
 

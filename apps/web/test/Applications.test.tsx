@@ -7,6 +7,7 @@ import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider } from '../src/data/ClientContext';
 import { ToastProvider } from '../src/components/ui/Toast';
 import { Applications } from '../src/pages/Applications';
+import { saveSettings } from '../src/settings';
 import { app, fakeClient, FIXTURE_ROWS, type FakeClient } from './fixtures';
 
 const ROWS: Application[] = [
@@ -44,6 +45,8 @@ const companies = () =>
 const query = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 
 beforeEach(() => {
+  // These tests are about the list: keep the old Applied rows Applied (ghosting on load has its own tests).
+  saveSettings({ webAppUrl: 'https://script.google.com/macros/s/abc/exec', ghostedAfterDays: 365 });
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 10, 12));
 });

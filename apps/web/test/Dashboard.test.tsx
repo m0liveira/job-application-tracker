@@ -6,7 +6,11 @@ import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider } from '../src/data/ClientContext';
 import { ToastProvider } from '../src/components/ui/Toast';
 import { Dashboard } from '../src/pages/Dashboard';
+import { saveSettings } from '../src/settings';
 import { app, fakeClient, FIXTURE_ROWS, type FakeClient } from './fixtures';
+
+/** Interaction tests on Acme (39 days, past the default 21) keep it Applied: ghosting has its own tests. */
+const noAutoGhost = () => saveSettings({ webAppUrl: 'https://script.google.com/macros/s/abc/exec', ghostedAfterDays: 365 });
 
 function renderDashboard(client: FakeClient = fakeClient()) {
   render(
@@ -47,6 +51,7 @@ describe('Dashboard', () => {
   });
 
   it('lists awaiting replies oldest first with days waiting', async () => {
+    noAutoGhost();
     renderDashboard();
     await loaded();
     const list = screen.getByRole('region', { name: /Awaiting reply/ });
@@ -85,6 +90,7 @@ describe('Dashboard', () => {
   });
 
   it('toasts, keeps the row and retries the same action when an edit fails', async () => {
+    noAutoGhost();
     const client = renderDashboard();
     client.update.mockRejectedValueOnce(new TrackerError('network'));
     await loaded();
@@ -101,6 +107,7 @@ describe('Dashboard', () => {
   });
 
   async function openReply() {
+    noAutoGhost();
     const client = renderDashboard();
     client.update.mockImplementation(async (id: string, changes: Partial<Application>) => ({
       ...FIXTURE_ROWS.find((r) => r.id === id)!,

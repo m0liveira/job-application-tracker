@@ -1,7 +1,8 @@
-export const SCHEMA_VERSION = 1;
+/** 2: adds the Ghosted status. */
+export const SCHEMA_VERSION = 2;
 export const SHEET_NAME = 'Applications';
 
-export const STATUSES = ['Saved', 'Applied', 'Screening', 'Interviewing', 'Offer', 'Accepted', 'Rejected', 'Withdrawn'] as const;
+export const STATUSES = ['Saved', 'Applied', 'Screening', 'Interviewing', 'Offer', 'Accepted', 'Rejected', 'Withdrawn', 'Ghosted'] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const TERMINAL_STATUSES: readonly Status[] = ['Accepted', 'Rejected', 'Withdrawn'];
@@ -40,9 +41,17 @@ export function parseStatus(raw: string): Status | null {
   return STATUSES.find((s) => s.toLowerCase() === key) ?? null;
 }
 
+/**
+ * How far a status got. Ghosted sits just past Applied, outside PROGRESSION: it replaces
+ * Applied, and any real progress (Screening on) replaces it. Rejected/Withdrawn are -1.
+ */
+function rank(status: Status): number {
+  return status === 'Ghosted' ? PROGRESSION.indexOf('Applied') + 0.5 : PROGRESSION.indexOf(status);
+}
+
 export function advanceFurthest(current: Status | null, next: Status): Status {
-  const nextIdx = PROGRESSION.indexOf(next);
-  if (nextIdx === -1) return current ?? 'Applied'; // Rejected/Withdrawn never move it
+  const nextRank = rank(next);
+  if (nextRank === -1) return current ?? 'Applied'; // Rejected/Withdrawn never move it
   if (current === null) return next;
-  return nextIdx > PROGRESSION.indexOf(current) ? next : current;
+  return nextRank > rank(current) ? next : current;
 }

@@ -63,3 +63,19 @@ describe('applyLocally', () => {
     expect(next).not.toBe(row);
   });
 });
+
+describe('Ghosted edits', () => {
+  it('setting Ghosted records no reply, and furthest_status follows', () => {
+    const row = app({ status: 'Applied', furthest_status: 'Applied' });
+    const changes = planEdit(row, { kind: 'setStatus', status: 'Ghosted' }, '2026-12-10');
+    expect(changes).toEqual({ status: 'Ghosted' });
+    expect(applyLocally(row, changes).furthest_status).toBe('Ghosted');
+  });
+
+  it('a late reply moves a Ghosted application on', () => {
+    const row = app({ status: 'Ghosted', furthest_status: 'Ghosted' });
+    const changes = planEdit(row, { kind: 'setStatus', status: 'Screening' }, '2026-12-10');
+    expect(changes).toEqual({ status: 'Screening', reply_date: '2026-12-10' });
+    expect(applyLocally(row, changes).furthest_status).toBe('Screening');
+  });
+});

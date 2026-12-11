@@ -57,12 +57,13 @@ Every status renders as a **badge**: `bg-status-<s>-bg text-status-<s>-fg`, pill
 | Accepted | green | Check icon instead of dot |
 | Rejected | rose | |
 | Withdrawn | slate (lighter) | Dashed 1 px border in `border-strong` to tell it apart from Saved |
+| Ghosted | stone (warm grey) | Ghost icon instead of dot. Set by the website, not by hand: an Applied row with no reply past the ghosted-after setting |
 
-All 8 pairs pass AA in both modes (checked by the contrast script).
+All 9 pairs pass AA in both modes (checked by the contrast script).
 
 ### Charts
 
-`chart-1` (sky) is the default series colour. Categorical order: `chart-1` … `chart-5` (sky, violet, amber, emerald, rose). `chart-muted` for "other"/comparison bars, `chart-grid` for gridlines. The **pipeline funnel uses the status hues** of its stages (Applied → sky, Screening → violet, Interviewing → amber, Offer → emerald, Accepted → green), with Rejected/Withdrawn shown as a separate muted pair.
+`chart-1` (sky) is the default series colour. Categorical order: `chart-1` … `chart-5` (sky, violet, amber, emerald, rose). `chart-muted` for "other"/comparison bars, `chart-grid` for gridlines. The **pipeline funnel uses the status hues** of its stages (Applied → sky, Screening → violet, Interviewing → amber, Offer → emerald, Accepted → green), with Rejected, Withdrawn and Ghosted shown as a separate muted group ("Closed or no reply").
 
 Recharts accepts CSS variables directly: `fill="var(--ds-color-chart-1)"`.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClient, isWebAppUrl, TrackerError, TRACKER_ERROR_MESSAGES } from '../src/api';
 import { app } from './fixtures';
+import { SCHEMA_VERSION } from '../src/schema';
 
 const URL_ = 'https://script.google.com/macros/s/AKfycbx123/exec';
 
@@ -26,14 +27,14 @@ async function codeOf(p: Promise<unknown>) {
 describe('createClient', () => {
   it('list GETs ?action=list and returns rows', async () => {
     const rows = [app({ id: 'A' })];
-    const f = fakeFetch(JSON.stringify({ ok: true, data: { schemaVersion: 1, rows } }));
+    const f = fakeFetch(JSON.stringify({ ok: true, data: { schemaVersion: SCHEMA_VERSION, rows } }));
     expect(await createClient(URL_, f.impl).list()).toEqual(rows);
     expect(f.calls[0].input).toBe(`${URL_}?action=list`);
     expect(f.calls[0].init?.method ?? 'GET').toBe('GET');
   });
 
   it('rejects schema mismatch', async () => {
-    const f = fakeFetch(JSON.stringify({ ok: true, data: { schemaVersion: 2, rows: [] } }));
+    const f = fakeFetch(JSON.stringify({ ok: true, data: { schemaVersion: SCHEMA_VERSION - 1, rows: [] } }));
     expect(await codeOf(createClient(URL_, f.impl).list())).toBe('schema_mismatch');
   });
 
