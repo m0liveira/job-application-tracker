@@ -42,12 +42,13 @@ function Bars({ data, max, animate, total }: { data: Datum[]; max: number; anima
   );
 }
 
-/** How far applications got (Applied → Accepted), with the closed ones (Rejected, Withdrawn) muted beside it. */
+/** How far applications got (Applied → Accepted), with the ones that ended or went quiet (Rejected, Withdrawn, Ghosted) muted beside it. */
 export function PipelineChart({ stats, animate, className, style }: ChartProps) {
   const stages: Datum[] = stats.pipeline.map((p) => ({ name: p.stage, count: p.count, fill: statusFill(p.stage) }));
   const closed: Datum[] = [
     { name: 'Rejected', count: stats.rejected, fill: MUTED },
     { name: 'Withdrawn', count: stats.withdrawn, fill: MUTED },
+    { name: 'Ghosted', count: stats.ghosted, fill: MUTED },
   ];
   // One scale for both groups so their bars compare.
   const max = Math.max(...stages.map((d) => d.count), ...closed.map((d) => d.count));
@@ -64,7 +65,7 @@ export function PipelineChart({ stats, animate, className, style }: ChartProps) 
       <p className="mb-1 text-xs text-muted-foreground">Reached each stage</p>
       <Bars data={stages} max={max} animate={animate} total={stats.total} />
       <div className="my-3 border-t border-border" />
-      <p className="mb-1 text-xs text-muted-foreground">Closed</p>
+      <p className="mb-1 text-xs text-muted-foreground">Closed or no reply</p>
       <Bars data={closed} max={max} animate={animate} total={stats.total} />
     </ChartCard>
   );

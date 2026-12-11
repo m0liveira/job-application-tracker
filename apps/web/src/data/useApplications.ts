@@ -15,6 +15,8 @@ export interface ApplicationsApi {
   loading: boolean;
   /** True until the first load settles (success or error). */
   initialLoad: boolean;
+  /** Counts successful loads: changes each time fresh rows arrive from the sheet. */
+  loads: number;
   error: TrackerError | null;
   clearError(): void;
   /** Never rejects: failures land in `error` and the old rows are kept. */
@@ -64,6 +66,7 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [initialLoad, setInitialLoad] = useState(true);
+  const [loads, setLoads] = useState(0);
   const [error, setError] = useState<TrackerError | null>(null);
   const rowsRef = useRef<Application[]>([]);
   const loadSeq = useRef(0);
@@ -95,6 +98,7 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
       // Keep in-flight optimistic edits visible over the fresh data.
       show(() => next.map((r) => overlay(r.id) ?? r));
       setError(null);
+      setLoads((n) => n + 1);
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setError(toTrackerError(e));
@@ -177,5 +181,5 @@ export function useApplicationsState(client: TrackerClient): ApplicationsApi {
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { rows, loading, initialLoad, error, clearError, refresh, edit };
+  return { rows, loading, initialLoad, loads, error, clearError, refresh, edit };
 }

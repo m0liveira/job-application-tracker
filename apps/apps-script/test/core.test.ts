@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, createClient } from '@jat/shared';
+import { COLUMNS, SCHEMA_VERSION, createClient } from '@jat/shared';
 import { assignIds, ensureReady, handleGet, handlePost, onRowsEdited, readAll, repair, type Cell, type Deps } from '../src/core';
 import { memoryTable } from './memoryTable';
 
@@ -34,7 +34,7 @@ describe('reading', () => {
   it('normalizes hand-edited cells', () => {
     const t = memoryTable([...COLUMNS], [
       row({ id: 'a', date_applied: new Date(2026, 10, 1), status: 'applied' }),
-      row({ id: 'b', date_applied: '2026-01-01', status: 'Ghosted' }),
+      row({ id: 'b', date_applied: '2026-01-01', status: 'Pending' }),
       row({ id: 'c', status: '' }),
       row({}),
       row({ id: 'd', company: 5, date_applied: '2026-01-01', status: 'Offer' }),
@@ -48,9 +48,9 @@ describe('reading', () => {
     expect(indexById.get('d')).toBe(4);
   });
 
-  it('list returns schemaVersion 1', () => {
+  it('list returns the current schemaVersion', () => {
     const r = handleGet(full({}), { action: 'list' }, deps);
-    expect(r.ok && (r.data as any).schemaVersion).toBe(1);
+    expect(r.ok && (r.data as any).schemaVersion).toBe(SCHEMA_VERSION);
   });
 
   it('rejects missing or unknown get actions', () => {
@@ -108,11 +108,20 @@ describe('update', () => {
     expect(t.dump()[0][COLUMNS.indexOf('furthest_status')]).toBe('Interviewing');
   });
 
+  it('accepts Ghosted, moves furthest_status to it, and lets a late reply move on', () => {
+    const t = full({ id: 'a', status: 'Applied', furthest_status: 'Applied', date_applied: '2026-01-01' });
+    expect(post(t, { action: 'update', id: 'a', changes: { status: 'Ghosted' } }).ok).toBe(true);
+    expect(t.dump()[0][COLUMNS.indexOf('status')]).toBe('Ghosted');
+    expect(t.dump()[0][COLUMNS.indexOf('furthest_status')]).toBe('Ghosted');
+    post(t, { action: 'update', id: 'a', changes: { status: 'Screening', reply_date: '2026-02-01' } });
+    expect(t.dump()[0][COLUMNS.indexOf('furthest_status')]).toBe('Screening');
+  });
+
   it('rejects bad input and unknown ids', () => {
     const t = full({ id: 'a', status: 'Applied' });
     const code = (b: unknown) => { const r = post(t, b); return !r.ok && r.error.code; };
     expect(code({ action: 'update', id: 'a', changes: { company: 'x' } })).toBe('bad_request');
-    expect(code({ action: 'update', id: 'a', changes: { status: 'Ghosted' } })).toBe('bad_request');
+    expect(code({ action: 'update', id: 'a', changes: { status: 'Pending' } })).toBe('bad_request');
     expect(code({ action: 'update', id: 'a', changes: 'x' })).toBe('bad_request');
     expect(code({ action: 'update', id: 'nope', changes: { notes: 'x' } })).toBe('not_found');
   });

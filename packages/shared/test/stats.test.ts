@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { app } from './fixtures';
-import { awaitingReply, computeStats, daysWaiting, followUpsDue, isResponded, savedToApply } from '../src/stats';
+import { awaitingReply, computeStats, daysWaiting, dueForGhosting, followUpsDue, isResponded, savedToApply } from '../src/stats';
 
 const rows = [
   app({ id: 'A', date_applied: '2026-11-01' }), // ghosted
@@ -128,5 +128,31 @@ describe('lists', () => {
     expect(isResponded(app({ status: 'Withdrawn' }))).toBe(false);
     expect(isResponded(app({ status: 'Rejected' }))).toBe(true);
     expect(isResponded(app({ furthest_status: 'Screening' }))).toBe(true);
+  });
+});
+
+describe('ghosted', () => {
+  const ghostedA = app({ id: 'A', status: 'Ghosted', furthest_status: 'Ghosted', date_applied: '2026-11-01', follow_up_date: '2026-12-01' });
+  const withGhost = [ghostedA, ...rows.slice(1)];
+
+  it('finds Applied rows with no reply for longer than the setting', () => {
+    expect(dueForGhosting(rows, opts.today, opts.ghostedAfterDays).map((r) => r.id)).toEqual(['A']);
+    expect(dueForGhosting(rows, opts.today, 60)).toEqual([]);
+    expect(dueForGhosting(withGhost, opts.today, opts.ghostedAfterDays)).toEqual([]);
+  });
+
+  it('counts a Ghosted row once, as not responded, at the Applied stage of the pipeline', () => {
+    const before = computeStats(rows, opts);
+    const after = computeStats(withGhost, opts);
+    expect(after.ghosted).toBe(1);
+    expect(after.total).toBe(before.total);
+    expect(after.responded).toBe(before.responded);
+    expect(after.pipeline).toEqual(before.pipeline);
+    expect(isResponded(ghostedA)).toBe(false);
+  });
+
+  it('leaves Awaiting reply but still shows a due follow-up', () => {
+    expect(awaitingReply(withGhost).map((r) => r.id)).toEqual(['B']);
+    expect(followUpsDue(withGhost, opts.today).map((r) => r.id)).toEqual(['A', 'D']);
   });
 });

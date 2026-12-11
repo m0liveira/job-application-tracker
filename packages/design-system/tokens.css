@@ -53,6 +53,10 @@
   --primitive-color-rose-600: #E11D48;
   --primitive-color-rose-700: #BE123C;
   --primitive-color-rose-950: #4C0519;
+  --primitive-color-stone-100: #F5F5F4;
+  --primitive-color-stone-300: #D6D3D1;
+  --primitive-color-stone-600: #57534E;
+  --primitive-color-stone-800: #292524;
   --primitive-color-white: #FFFFFF;
   --primitive-font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --primitive-font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
@@ -132,6 +136,8 @@
   --ds-color-status-rejected-fg: #BE123C;
   --ds-color-status-withdrawn-bg: #F8FAFC;
   --ds-color-status-withdrawn-fg: #475569;
+  --ds-color-status-ghosted-bg: #F5F5F4;
+  --ds-color-status-ghosted-fg: #57534E;
   --ds-color-chart-1: #0284C7;
   --ds-color-chart-2: #8B5CF6;
   --ds-color-chart-3: #F59E0B;
@@ -222,6 +228,8 @@
   --ds-color-status-rejected-fg: #FDA4AF;
   --ds-color-status-withdrawn-bg: #1E293B;
   --ds-color-status-withdrawn-fg: #94A3B8;
+  --ds-color-status-ghosted-bg: #292524;
+  --ds-color-status-ghosted-fg: #D6D3D1;
   --ds-color-chart-1: #38BDF8;
   --ds-color-chart-2: #C4B5FD;
   --ds-color-chart-3: #FCD34D;

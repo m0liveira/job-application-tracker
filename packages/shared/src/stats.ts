@@ -52,13 +52,9 @@ export function computeStats(rows: Application[], opts: { today: string; ghosted
     .filter((r) => !noDate(r.date_applied) && !noDate(r.reply_date))
     .map((r) => daysBetween(r.date_applied, r.reply_date));
 
-  const ghosted = active.filter(
-    (r) =>
-      r.status === 'Applied' &&
-      noDate(r.reply_date) &&
-      !noDate(r.date_applied) &&
-      daysBetween(r.date_applied, opts.today) > opts.ghostedAfterDays,
-  ).length;
+  // Rows the website hasn't marked yet count too, so the tile is right before the sheet catches up.
+  const ghosted =
+    active.filter((r) => r.status === 'Ghosted').length + dueForGhosting(active, opts.today, opts.ghostedAfterDays).length;
 
   const weekCounts = new Map(lastNWeekKeys(WEEKS, opts.today).map((w) => [w, 0]));
   for (const r of active) {
@@ -97,6 +93,17 @@ export function computeStats(rows: Application[], opts: { today: string; ghosted
     withdrawn: active.filter((r) => r.status === 'Withdrawn').length,
     bySource,
   };
+}
+
+/** Applied with no reply for more than `afterDays` days: the website marks these Ghosted. */
+export function dueForGhosting(rows: Application[], today: string, afterDays: number): Application[] {
+  return rows.filter(
+    (r) =>
+      r.status === 'Applied' &&
+      noDate(r.reply_date) &&
+      !noDate(r.date_applied) &&
+      daysBetween(r.date_applied, today) > afterDays,
+  );
 }
 
 export function followUpsDue(rows: Application[], today: string): Application[] {

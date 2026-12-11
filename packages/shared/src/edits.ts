@@ -9,7 +9,7 @@ export type EditAction =
 
 type Changes = Partial<Pick<Application, EditableField>>;
 
-const NO_REPLY_STATUSES: readonly Status[] = ['Saved', 'Applied', 'Withdrawn'];
+const NO_REPLY_STATUSES: readonly Status[] = ['Saved', 'Applied', 'Withdrawn', 'Ghosted'];
 
 // Pure: turns a user action on a row into the field changes to persist.
 export function planEdit(row: Application, action: EditAction, today: string): Changes {

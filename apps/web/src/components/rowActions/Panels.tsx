@@ -66,9 +66,13 @@ const AFTER_REPLY: readonly Status[] = ['Screening', 'Interviewing', 'Offer', 'A
  * so the row only leaves its list once the choice is made. Esc sends nothing.
  */
 export function ReplyPanel({ row, onEdit, done }: PanelProps) {
+  // A ghosted application that hears back is no longer ghosted: "keep" means back to Applied.
+  const keep: Status = row.status === 'Ghosted' ? 'Applied' : row.status;
   const pick = (status: Status | null) => {
-    if (status === null) onEdit({ kind: 'replyReceived' });
-    else if (status === 'Withdrawn') {
+    if (status === null) {
+      onEdit({ kind: 'replyReceived' });
+      if (keep !== row.status) onEdit({ kind: 'setStatus', status: keep });
+    } else if (status === 'Withdrawn') {
       // planEdit doesn't stamp reply_date for Withdrawn: record the reply first (same-row edits are serialised).
       onEdit({ kind: 'replyReceived' });
       onEdit({ kind: 'setStatus', status });
@@ -86,7 +90,7 @@ export function ReplyPanel({ row, onEdit, done }: PanelProps) {
       ))}
       <li className="mt-1 border-t border-border pt-1">
         <button type="button" onClick={() => pick(null)} className={`${ROW_BUTTON} text-sm text-foreground`}>
-          Keep as {row.status}
+          {keep === row.status ? `Keep as ${keep}` : `Back to ${keep}`}
         </button>
       </li>
     </ul>

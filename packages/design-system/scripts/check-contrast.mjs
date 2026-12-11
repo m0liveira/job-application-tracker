@@ -15,7 +15,7 @@ const lum = (hex) => {
 };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-const statuses = ['saved', 'applied', 'screening', 'interviewing', 'offer', 'accepted', 'rejected', 'withdrawn'];
+const statuses = ['saved', 'applied', 'screening', 'interviewing', 'offer', 'accepted', 'rejected', 'withdrawn', 'ghosted'];
 const pairs = [
   ['foreground', 'background'], ['foreground', 'surface'], ['muted-foreground', 'surface'],
   ['muted-foreground', 'background'], ['primary-foreground', 'primary'], ['primary', 'surface'],
