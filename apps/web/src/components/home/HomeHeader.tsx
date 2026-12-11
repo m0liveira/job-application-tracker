@@ -30,7 +30,7 @@ export function PrimaryAction({ connected, className = '' }: { connected: boolea
 export function HomeHeader({ connected }: { connected: boolean }) {
   const reduced = useReducedMotion();
   return (
-    <header className="sticky top-0 z-40 h-14 shrink-0 border-b border-border bg-surface">
+    <header className="sticky top-0 z-40 h-14 shrink-0 border-b border-border/60 glass-float">
       <div className="mx-auto flex h-full max-w-300 items-center gap-2 px-4 md:gap-6 md:px-6">
         <Link to="/" aria-label="Job Tracker, home" className="flex h-11 min-w-11 items-center rounded-md max-sm:justify-center md:h-8">
           <Wordmark compact />

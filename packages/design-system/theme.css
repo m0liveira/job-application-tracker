@@ -48,6 +48,12 @@
   --color-chart-5: var(--ds-color-chart-5);
   --color-chart-muted: var(--ds-color-chart-muted);
   --color-chart-grid: var(--ds-color-chart-grid);
+  --color-glass: var(--ds-color-glass);
+  --color-glass-card: var(--ds-color-glass-card);
+  --color-glass-border: var(--ds-color-glass-border);
+  --color-ambient-1: var(--ds-color-ambient-1);
+  --color-ambient-2: var(--ds-color-ambient-2);
+  --color-ambient-3: var(--ds-color-ambient-3);
   --font-sans: var(--ds-font-sans);
   --font-mono: var(--ds-font-mono);
   --radius-sm: var(--ds-radius-sm);
@@ -67,9 +73,12 @@
   --shadow-card: var(--ds-shadow-card);
   --shadow-card-hover: var(--ds-shadow-card-hover);
   --shadow-popover: var(--ds-shadow-popover);
+  --shadow-glass: var(--ds-shadow-glass);
+  --shadow-glass-hover: var(--ds-shadow-glass-hover);
   --ease-out: var(--ds-ease-out);
   --ease-in-out: var(--ds-ease-in-out);
   --ease-drawer: var(--ds-ease-drawer);
+  --blur-glass: var(--ds-blur-glass);
   --duration-instant: var(--ds-duration-instant);
   --duration-fast: var(--ds-duration-fast);
   --duration-base: var(--ds-duration-base);

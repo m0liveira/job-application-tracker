@@ -34,7 +34,7 @@ function ApplicationCard({
     <li
       ref={ref}
       aria-label={row.company || 'Untitled'}
-      className="group/row flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-card"
+      className="group/row flex flex-col gap-3 rounded-lg glass-card p-4"
     >
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col pt-0.5">

@@ -148,7 +148,7 @@ export function SetupSteps({ connected }: { connected: boolean }) {
           </li>
         ))}
       </ol>
-      <p className="mt-10 max-w-3xl rounded-lg border border-border bg-surface p-4 text-base text-foreground">
+      <p className="mt-10 max-w-3xl rounded-lg glass-card p-4 text-base text-foreground">
         That's it. Open a job posting, click the extension and save. Your dashboard fills up as you go.
       </p>
     </HomeSection>

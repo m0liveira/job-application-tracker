@@ -29,7 +29,7 @@ function ListSkeleton({ rows, className = '' }: { rows: number; className?: stri
 
 function TileSkeleton({ className = '' }: { className?: string }) {
   return (
-    <div className={`flex flex-col gap-2 rounded-lg border border-border bg-surface p-(--card-padding) shadow-card md:p-4 lg:p-(--card-padding) ${className}`}>
+    <div className={`flex flex-col gap-2 rounded-lg glass-card p-(--card-padding) md:p-4 lg:p-(--card-padding) ${className}`}>
       <Skeleton className="h-5 w-24 max-w-full" />
       <Skeleton className="h-8 w-16" />
       <Skeleton className="h-4.5 w-28 max-w-full" />

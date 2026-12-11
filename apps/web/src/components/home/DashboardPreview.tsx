@@ -25,7 +25,7 @@ export function DashboardPreview() {
     <div
       role="img"
       aria-label="Preview of the dashboard: response rate, median reply time, interviews, applications per week and a list of applications waiting on a reply."
-      className="rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5"
+      className="rounded-xl glass-card p-4 sm:p-5"
     >
       <div aria-hidden className="flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-2 sm:gap-3">

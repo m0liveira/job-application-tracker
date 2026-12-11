@@ -97,4 +97,50 @@
   body {
     min-height: 100dvh;
   }
+
+  /*
+   * Ambient background (§3 Glass): three soft glows, fixed behind everything. Gradients only, no
+   * blur filter, so it costs nothing while scrolling. Strengths are capped by the contrast check:
+   * page text stays AA even where all three overlap.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(52rem 36rem at 8% -6%, var(--ds-color-ambient-1), transparent 70%),
+      radial-gradient(44rem 32rem at 96% 4%, var(--ds-color-ambient-2), transparent 70%),
+      radial-gradient(56rem 36rem at 55% 108%, var(--ds-color-ambient-3), transparent 70%);
+  }
+}
+
+/*
+ * Glass card (§3 Glass): translucent over the ambient background, with a light edge and a top
+ * highlight. No backdrop blur: what's behind a card is a smooth gradient, so blur would change
+ * nothing, cost a compositing layer, and trap the blur of popovers opened inside the card.
+ */
+@utility glass-card {
+  background-color: var(--ds-color-glass-card);
+  border: 1px solid var(--ds-color-glass-border);
+  box-shadow: var(--ds-shadow-glass);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--ds-color-surface);
+  }
+}
+
+/* Floating glass (§3 Glass): headers, menus, popovers, tooltips, toasts. Frosts the content behind it. */
+@utility glass-float {
+  background-color: var(--ds-color-glass);
+  -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(1.5);
+  backdrop-filter: blur(var(--ds-blur-glass)) saturate(1.5);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--ds-color-surface-raised);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--ds-color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

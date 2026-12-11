@@ -77,7 +77,7 @@ function Row({ row, today, onEdit, flash }: { row: Application; today: string; o
 export function ApplicationsTable({ rows, today, onEdit, flashes }: ApplicationListProps) {
   return (
     // No overflow clipping: it would trap the row menus and unstick the header. The header's corners round instead.
-    <div className="rounded-lg border border-border bg-surface shadow-card">
+    <div className="rounded-lg glass-card">
       <table aria-label="Applications" className="w-full table-fixed border-separate border-spacing-0 text-sm">
         <colgroup>
           <col />

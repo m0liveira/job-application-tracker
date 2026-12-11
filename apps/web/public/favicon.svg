@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Same mark as the extension icon (apps/extension/scripts/make-icons.mjs): primary sky-700 rounded square, white diamond. -->
+  <rect width="128" height="128" rx="28" fill="#0369A1"/>
+  <path d="M64 30.7 97.3 64 64 97.3 30.7 64z" fill="#fff"/>
+</svg>
