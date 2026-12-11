@@ -59,22 +59,31 @@ export interface StatTilesProps {
 
 const days = (n: number) => (n === 1 ? ' day' : ' days');
 
-/** Five tiles; two columns under 768 px with the last one spanning both (§4). */
+/**
+ * Up to five tiles in one row (two per row under 768 px, an odd last one spanning both) (§4).
+ * A tile with nothing to show yet ("—") is left out and the others widen to fill the row.
+ */
 export function StatTiles({ stats, ghostedAfterDays, countUp, className = '', style }: StatTilesProps) {
   const { total, responded, responseRate, medianDaysToReply, ghosted, activeInterviews } = stats;
+  const tiles: Omit<TileProps, 'countUp' | 'className'>[] = [
+    { label: 'Applications', value: total, sub: 'Saved ones not counted' },
+    {
+      label: 'Response rate',
+      value: responseRate === null ? null : responseRate * 100,
+      unit: () => '%',
+      sub: `${responded} of ${total} heard back`,
+    },
+    { label: 'Median reply time', value: medianDaysToReply, unit: days, decimals: 1, sub: 'From applying to a reply' },
+    { label: 'Ghosted', value: ghosted, sub: `No reply after ${ghostedAfterDays} days` },
+    { label: 'Active interviews', value: activeInterviews, sub: 'Screening or interviewing' },
+  ];
   return (
-    <div className={`grid grid-cols-2 gap-4 md:grid-cols-5 lg:gap-6 ${className}`} style={style}>
-      <Tile label="Applications" value={total} sub="Saved ones not counted" countUp={countUp} />
-      <Tile
-        label="Response rate"
-        value={responseRate === null ? null : responseRate * 100}
-        unit={() => '%'}
-        sub={total ? `${responded} of ${total} heard back` : 'No applications yet'}
-        countUp={countUp}
-      />
-      <Tile label="Median reply time" value={medianDaysToReply} unit={days} decimals={1} sub="From applying to a reply" countUp={countUp} />
-      <Tile label="Ghosted" value={ghosted} sub={`No reply after ${ghostedAfterDays} days`} countUp={countUp} />
-      <Tile label="Active interviews" value={activeInterviews} sub="Screening or interviewing" countUp={countUp} className="col-span-2 md:col-span-1" />
+    <div className={`flex flex-wrap gap-4 md:flex-nowrap lg:gap-6 ${className}`} style={style}>
+      {tiles
+        .filter((t) => t.value !== null)
+        .map((t) => (
+          <Tile key={t.label} {...t} countUp={countUp} className="min-w-0 grow basis-[calc(50%-0.5rem)] md:basis-0" />
+        ))}
     </div>
   );
 }

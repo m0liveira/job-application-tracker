@@ -98,6 +98,12 @@
     min-height: 100dvh;
   }
 
+  /* Anything clickable shows the hand (Tailwind 4 leaves buttons on the default arrow). Disabled things don't. */
+  :where(button, a[href], summary, select, label[for], [role='button'], [role='tab'], [role='menuitem'], [role='option'],
+      input[type='checkbox'], input[type='radio'], input[type='file'], input[type='color']):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   /*
    * Ambient background (§3 Glass): three soft glows, fixed behind everything. Gradients only, no
    * blur filter, so it costs nothing while scrolling. Strengths are capped by the contrast check:
