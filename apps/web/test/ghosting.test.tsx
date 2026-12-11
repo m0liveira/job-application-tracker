@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TrackerError } from '@jat/shared';
+import { MemoryRouter } from 'react-router';
 import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider } from '../src/data/ClientContext';
 import { useApplications } from '../src/data/useApplications';
@@ -18,6 +19,7 @@ function Spy() {
 
 function renderDashboard(client: FakeClient) {
   render(
+    <MemoryRouter initialEntries={['/dashboard']}>
     <ToastProvider>
       <ClientProvider client={client}>
         <ApplicationsProvider>
@@ -25,7 +27,8 @@ function renderDashboard(client: FakeClient) {
           <Dashboard />
         </ApplicationsProvider>
       </ClientProvider>
-    </ToastProvider>,
+    </ToastProvider>
+    </MemoryRouter>,
   );
 }
 

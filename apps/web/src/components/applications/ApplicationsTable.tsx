@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { Application, EditAction } from '@jat/shared';
 import { formatDay } from '../../format';
+import { detailsClick, useOpenDetails } from '../details/detailsContext';
 import { RowActions } from '../RowActions';
 import { useRollbackFlash } from '../rowActions/useEditFeedback';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -21,6 +22,7 @@ const HEAD =
 
 function Row({ row, today, onEdit, flash }: { row: Application; today: string; onEdit: ApplicationListProps['onEdit']; flash: number }) {
   const ref = useRef<HTMLTableRowElement>(null);
+  const openDetails = useOpenDetails();
   useRollbackFlash(ref, flash);
   const details = detailsLine(row);
   // Under 1024 px the Reply and Source columns fold into the secondary line.
@@ -28,7 +30,7 @@ function Row({ row, today, onEdit, flash }: { row: Application; today: string; o
   const secondary = [narrowExtras, details].filter(Boolean).join(' · ');
 
   return (
-    <tr ref={ref} className="group/row">
+    <tr ref={ref} data-row-id={row.id} onClick={detailsClick(openDetails, row.id)} className={`group/row ${openDetails ? 'cursor-pointer' : ''}`}>
       <td className={CELL}>
         <CompanyLink row={row} />
       </td>

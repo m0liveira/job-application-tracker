@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react';
 import { daysBetween, daysWaiting, type Application, type EditAction } from '@jat/shared';
 import { canEdit } from '../../data/useApplications';
 import { RowActions } from '../RowActions';
+import { detailsClick, useOpenDetails } from '../details/detailsContext';
 import { useRollbackFlash } from '../rowActions/useEditFeedback';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -44,6 +45,7 @@ export function AttentionRow({ kind, row, today, ghostedAfterDays, onEdit, flash
   const ref = useRef<HTMLDivElement>(null);
   useRollbackFlash(ref, flash);
   const edit = (action: EditAction) => onEdit(row.id, action);
+  const openDetails = useOpenDetails();
   // Fill `backwards` only: a filled opacity animation keeps a stacking context for as long as the
   // list stays expanded, trapping this row's ⋯ menu under the rows after it.
   const style: CSSProperties | undefined =
@@ -54,7 +56,9 @@ export function AttentionRow({ kind, row, today, ghostedAfterDays, onEdit, flash
       <div className={enterDelay === undefined ? '' : 'animate-fade-in'} style={style}>
         <div
           ref={ref}
-          className="-mx-2 flex min-h-12 items-center gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-(--ds-duration-fast) ease-out hover:bg-surface-sunken"
+          data-row-id={row.id}
+          onClick={detailsClick(openDetails, row.id)}
+          className={`-mx-2 flex min-h-12 items-center gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-(--ds-duration-fast) ease-out hover:bg-surface-sunken ${openDetails ? 'cursor-pointer' : ''}`}
         >
           <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
             <span className="max-w-full shrink-0 truncate font-medium" title={row.company}>

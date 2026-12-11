@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { ArrowRightLeft, CalendarClock, Ellipsis, MailCheck, NotebookPen, Send } from 'lucide-react';
+import { ArrowRightLeft, CalendarClock, Ellipsis, MailCheck, NotebookPen, PanelTopOpen, Send } from 'lucide-react';
 import type { Application, EditAction } from '@jat/shared';
 import { IconButton } from './ui/Button';
 import { ICON } from './ui/icon';
 import { Menu, type MenuItem } from './ui/Menu';
 import { canEdit } from '../data/useApplications';
+import { useOpenDetails } from './details/detailsContext';
 import { ActionPopover } from './rowActions/ActionPopover';
 import { FollowUpPanel, ReplyPanel, StageNotesPanel, StatusPanel, type PanelProps } from './rowActions/Panels';
 
@@ -27,6 +28,7 @@ export function RowActions({ row, onEdit }: RowActionsProps) {
   const [panel, setPanel] = useState<PanelKey | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const name = row.company || 'untitled application';
+  const openDetails = useOpenDetails();
 
   const close = useCallback((returnFocus: boolean) => {
     setPanel(null);
@@ -34,6 +36,8 @@ export function RowActions({ row, onEdit }: RowActionsProps) {
   }, []);
 
   const items: MenuItem[] = [
+    // The keyboard and screen reader way in to the details (a click anywhere on the row works too).
+    ...(openDetails ? [{ label: 'View details', icon: PanelTopOpen, onSelect: () => openDetails(row.id) }] : []),
     {
       label: 'Reply received…',
       icon: MailCheck,

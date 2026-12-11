@@ -5,7 +5,7 @@ import { TOUCH_TARGET } from '../ui/Button';
 import { ICON } from '../ui/icon';
 
 /** Only web links become anchors: a `javascript:` value typed into the sheet must never run. */
-const safeHref = (link: string) => (/^https?:\/\//i.test(link.trim()) ? link.trim() : undefined);
+export const safeHref = (link: string) => (/^https?:\/\//i.test(link.trim()) ? link.trim() : undefined);
 
 /** The company as the posting link (new tab); the external-link icon shows on row hover or focus (§5 Table). */
 export function CompanyLink({ row, className = '' }: { row: Application; className?: string }) {

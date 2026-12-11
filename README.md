@@ -11,6 +11,7 @@ Website: <https://m0liveira.github.io/job-application-tracker/>. The home page w
 - **Save from the job page.** Click the extension on a posting. Company, role, location and salary are filled in for you to check, and it warns you before saving the same job twice.
 - **See what needs you.** Follow-ups that are due, applications waiting on a reply and saved jobs you haven't applied to yet, on one screen.
 - **Statistics that mean something.** Response rate, median time to reply, ghosted applications, applications per week, your pipeline and which sources get replies.
+- **Every detail in one place.** Click any application to see all of it: dates, interview stage, salary, notes and the posting. Each one has its own link.
 - **Small edits without the sheet.** Record a reply, change a status, set a follow-up date or add notes from the website.
 - **Ghosted, automatically.** An application still Applied with no reply after the ghosted-after setting (21 days by default, in Settings) is marked Ghosted in your sheet when you open the website, and leaves Awaiting reply. If they write back later, Reply received moves it on as usual.
 - **Works with your sheet.** Bring your existing rows, and add your own columns and formulas; the tracker never touches them.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TrackerError, TRACKER_ERROR_MESSAGES, type Application } from '@jat/shared';
+import { MemoryRouter } from 'react-router';
 import { ApplicationsProvider } from '../src/data/ApplicationsProvider';
 import { ClientProvider } from '../src/data/ClientContext';
 import { ToastProvider } from '../src/components/ui/Toast';
@@ -14,13 +15,15 @@ const noAutoGhost = () => saveSettings({ webAppUrl: 'https://script.google.com/m
 
 function renderDashboard(client: FakeClient = fakeClient()) {
   render(
+    <MemoryRouter initialEntries={['/dashboard']}>
     <ToastProvider>
       <ClientProvider client={client}>
         <ApplicationsProvider>
           <Dashboard />
         </ApplicationsProvider>
       </ClientProvider>
-    </ToastProvider>,
+    </ToastProvider>
+    </MemoryRouter>,
   );
   return client;
 }
@@ -154,6 +157,16 @@ describe('Dashboard', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(client.update).not.toHaveBeenCalled();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions for Acme');
+  });
+
+  it('opens the details when a needs-attention row is clicked', async () => {
+    noAutoGhost();
+    renderDashboard();
+    await loaded();
+    const user = userEvent.setup();
+    await user.click(within(screen.getByRole('region', { name: /Awaiting reply/ })).getByText('Globex'));
+    const dialog = await screen.findByRole('dialog', { name: 'Globex' });
+    expect(within(dialog).getByText('SRE')).toBeTruthy();
   });
 
   it('changes status from the row actions, marking the current one', async () => {

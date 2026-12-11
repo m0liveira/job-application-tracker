@@ -17,6 +17,7 @@ import { filterRows, SORTS, type SortKey } from '../data/filterRows';
 import { useApplications } from '../data/useApplications';
 import { useFirstReveal, useReducedMotion } from '../motion';
 import { useMediaQuery } from '../useMediaQuery';
+import { DetailsProvider } from '../components/details/ApplicationDetails';
 
 const SEARCH_DEBOUNCE_MS = 150;
 const NO_PINS = { key: '', ids: new Set<string>() };
@@ -26,7 +27,7 @@ const asSort = (v: string | null): SortKey => ((SORTS as readonly string[]).incl
 const plural = (n: number) => `${n} application${n === 1 ? '' : 's'}`;
 
 /** Every application, filterable; the filters live in the URL query so a refresh or a shared link keeps them. */
-export function Applications() {
+function ApplicationsPage() {
   const { rows, loading, initialLoad, error, refresh, clearError } = useApplications();
   const { edit, flashes } = useEditFeedback();
   const wide = useMediaQuery('(min-width: 768px)');
@@ -192,5 +193,14 @@ export function Applications() {
         </div>
       )}
     </div>
+  );
+}
+
+/** The page, with its rows able to open an application's details (`?app=`). */
+export function Applications() {
+  return (
+    <DetailsProvider>
+      <ApplicationsPage />
+    </DetailsProvider>
   );
 }

@@ -13,12 +13,13 @@ import { WeeklyChart } from '../components/WeeklyChart';
 import { useApplications } from '../data/useApplications';
 import { useFirstReveal, useReducedMotion } from '../motion';
 import { useSettings } from '../settings';
+import { DetailsProvider } from '../components/details/ApplicationDetails';
 
 const STAGGER_MS = 40;
 const MAX_STEPS = 6;
 const LONG_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function Dashboard() {
+function DashboardPage() {
   const { rows, initialLoad, error, refresh, clearError } = useApplications();
   const [{ ghostedAfterDays }] = useSettings();
   const { edit, flashes } = useEditFeedback();
@@ -69,5 +70,14 @@ export function Dashboard() {
         </>
       )}
     </div>
+  );
+}
+
+/** The page, with its rows able to open an application's details (`?app=`). */
+export function Dashboard() {
+  return (
+    <DetailsProvider>
+      <DashboardPage />
+    </DetailsProvider>
   );
 }
