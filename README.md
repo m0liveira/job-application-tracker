@@ -85,6 +85,8 @@ To try the extension from source, build it and load `apps/extension/dist` with *
 
 Pushing a `v*` tag (for example `git tag v0.2.0 && git push origin v0.2.0`) runs `.github/workflows/release.yml`: it tests, builds, and attaches `job-tracker-extension.zip` and `Code.gs` to a GitHub Release.
 
+This repository uses SHA-256 commit ids, which `actions/checkout` can't fetch. The workflows check out with plain `git` instead (`git init --object-format=sha256`, then fetch the event's ref by name). Keep that step if you add a workflow.
+
 The website's Pages build uses `BASE_PATH=/job-application-tracker/`. Pushes to `main` deploy it through `.github/workflows/deploy-web.yml`.
 
 UI follows the [design system](docs/design-system.md).
