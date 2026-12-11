@@ -146,6 +146,7 @@
   --ds-color-chart-muted: #CBD5E1;
   --ds-color-chart-grid: #E2E8F0;
   --ds-color-glass: rgb(255 255 255 / 0.68);
+  --ds-color-glass-popover: rgb(255 255 255 / 0.86);
   --ds-color-glass-card: rgb(255 255 255 / 0.76);
   --ds-color-glass-border: rgb(255 255 255 / 0.85);
   --ds-color-ambient-1: rgb(125 211 252 / 0.24);
@@ -180,6 +181,7 @@
   --ds-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ds-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ds-blur-glass: 16px;
+  --ds-blur-popover: 28px;
 }
 
 /* === COMPONENTS === */
@@ -247,6 +249,7 @@
   --ds-color-chart-muted: #334155;
   --ds-color-chart-grid: #1E293B;
   --ds-color-glass: rgb(15 23 42 / 0.62);
+  --ds-color-glass-popover: rgb(22 32 50 / 0.86);
   --ds-color-glass-card: rgb(15 23 42 / 0.66);
   --ds-color-glass-border: rgb(148 163 184 / 0.14);
   --ds-color-ambient-1: rgb(14 165 233 / 0.14);

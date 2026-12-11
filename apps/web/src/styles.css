@@ -130,11 +130,29 @@
   }
 }
 
-/* Floating glass (§3 Glass): headers, menus, popovers, tooltips, toasts. Frosts the content behind it. */
+/* Floating glass (§3 Glass): the sticky headers. Frosts the content scrolling under them. */
 @utility glass-float {
   background-color: var(--ds-color-glass);
   -webkit-backdrop-filter: blur(var(--ds-blur-glass)) saturate(1.5);
   backdrop-filter: blur(var(--ds-blur-glass)) saturate(1.5);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--ds-color-surface-raised);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--ds-color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Popover glass (§3 Glass): menus, row-action popovers, chart tooltips, toasts. Denser fill and a
+ * stronger blur than the header, so what's underneath reads as colour, not as competing text.
+ */
+@utility glass-popover {
+  background-color: var(--ds-color-glass-popover);
+  -webkit-backdrop-filter: blur(var(--ds-blur-popover)) saturate(1.5);
+  backdrop-filter: blur(var(--ds-blur-popover)) saturate(1.5);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background-color: var(--ds-color-surface-raised);
   }

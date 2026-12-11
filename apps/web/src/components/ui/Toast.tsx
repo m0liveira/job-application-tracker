@@ -150,7 +150,7 @@ function Toast({ item, offset, paused, onDismiss, onHeight }: ToastProps) {
     <li
       ref={ref}
       style={{ transform: `translateY(-${offset}px)` }}
-      className={`pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-3 rounded-lg border border-border/60 glass-float py-2 pr-2 pl-4 shadow-popover transition-[transform,translate,opacity] ease-drawer ${
+      className={`pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-3 rounded-lg border border-border/60 glass-popover py-2 pr-2 pl-4 shadow-popover transition-[transform,translate,opacity] ease-drawer ${
         leaving
           ? 'translate-y-4 opacity-0 duration-(--ds-duration-base)'
           : 'translate-y-0 opacity-100 duration-(--ds-duration-slow) starting:translate-y-4 starting:opacity-0'
