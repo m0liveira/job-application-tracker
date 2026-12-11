@@ -43,7 +43,7 @@ export function Features() {
     >
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
         {FEATURES.map(({ Icon, title, text }) => (
-          <li key={title} className="rounded-lg border border-border bg-surface p-(--card-padding) shadow-card">
+          <li key={title} className="rounded-lg glass-card p-(--card-padding)">
             <span className="inline-flex size-9 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
               <Icon size={18} strokeWidth={1.75} aria-hidden />
             </span>

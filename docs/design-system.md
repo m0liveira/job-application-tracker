@@ -17,7 +17,7 @@ Built with the `ui-ux-pro-max:design-system` skill (three-layer tokens: primitiv
 
 - `packages/design-system/tokens.json` — edit this.
 - `pnpm --filter @jat/design-system build` regenerates `tokens.css` (CSS variables) and `theme.css` (Tailwind v4 `@theme inline` mapping + base layer + reduced-motion rule).
-- `pnpm --filter @jat/design-system test` rebuilds and runs the WCAG AA contrast check (`scripts/check-contrast.mjs`, 44 pairs, light + dark). It must pass before committing token changes.
+- `pnpm --filter @jat/design-system test` rebuilds and runs the WCAG AA contrast check (`scripts/check-contrast.mjs`, every text/background pair plus the glass layers at their worst tint, light + dark). It must pass before committing token changes.
 - Apps consume it with one line in their CSS entry: `@import "tailwindcss"; @import "@jat/design-system/theme.css";`
 - Fonts: `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`, imported in each app's entry (`import '@fontsource-variable/geist'`). **Never** load Google Fonts.
 - Icons: `lucide-react`, 16 px (`size={16}`), `strokeWidth={1.75}`; 20 px only in empty states. Decorative icons get `aria-hidden`.
@@ -91,7 +91,18 @@ Recharts accepts CSS variables directly: `fill="var(--ds-color-chart-1)"`.
 
 - Spacing scale: 4 px base (`1`=4, `2`=8, `3`=12, `4`=16, `5`=20, `6`=24, `8`=32, `10`=40, `12`=48, `16`=64). Gaps between cards `gap-4` (mobile) / `gap-6` (≥1024).
 - Radius: `rounded-sm` 6 (badges inside inputs, checkboxes), `rounded-md` 8 (buttons, inputs), `rounded-lg` 12 (cards, table container, popup sections), `rounded-xl` 16 (dialogs, connect card), `rounded-full` (badges, avatars, icon buttons).
-- Elevation: `shadow-card` on cards, `shadow-card-hover` on hoverable cards, `shadow-popover` on menus/toasts. In dark mode these become an inner top highlight; separation comes from `border`.
+- Elevation: `shadow-glass` on website cards (see Glass), `shadow-card` on solid cards (extension), `shadow-popover` on menus/toasts. In dark mode these become an inner top highlight; separation comes from `border`.
+
+### Glass (website)
+
+The website sits on an **ambient background**: three soft radial glows (`ambient-1` sky top-left, `ambient-2` violet top-right, `ambient-3` emerald bottom), fixed behind everything on `body::before`. They are plain gradients, with no blur filter, so scrolling costs nothing. Their strength is capped by the contrast check: text set straight on the page stays AA even where all three glows overlap.
+
+- **`glass-card`** (cards, stat tiles, the table container, the connect card, home cards): `glass-card` fill (76% surface in light, 66% in dark), a `glass-border` rim and `shadow-glass` (top highlight plus a faint hairline in light). **No backdrop blur.** What's behind a card is a smooth gradient, so blur would change nothing, cost a compositing layer, and trap the blur of popovers opened inside the card. Hoverable cards lift with `shadow-glass-hover`.
+- **`glass-float`** (sticky headers, menus, row-action popovers, chart tooltips, toasts): `glass` fill (68% / 62%) with `backdrop-filter: blur(var(--ds-blur-glass)) saturate(1.5)`, a `border-border/60` edge, and their usual shadow. These are the only blurred surfaces: they float over real content.
+- Fallbacks: without `backdrop-filter` support, floats use solid `surface-raised`. With `prefers-reduced-transparency: reduce`, both utilities turn solid.
+- Inner panels (inputs, badges, the theme toggle thumb, setup step numbers) stay solid.
+- The home page band (Setup) is `surface-sunken` at 60% so the glows show through. It's included in the contrast check.
+- The extension popup keeps solid surfaces: it has no page behind it.
 
 ### Component tokens
 
@@ -180,7 +191,7 @@ States follow the design-system priority: disabled > loading > active > focus > 
 |---|---|
 | **Button** | Variants `primary` (bg-primary, text-primary-foreground, hover bg-primary-hover), `secondary` (bg-surface, border-border-strong, hover bg-surface-sunken), `ghost` (transparent, hover bg-surface-sunken), `danger` (text-danger, hover bg-danger-soft). Heights 36 / 30 (`sm`). Radius md. Weight 500. Icon-only buttons are square, `rounded-full`, with `aria-label`. Loading: spinner replaces the icon / leading position, label stays, `aria-busy`. Disabled: 50% opacity, no pointer events. Press: `scale(0.97)`. |
 | **Input / Select / Date** | 36 px, `bg-surface` (on page) or `bg-surface-sunken` (inside cards), `border-border-strong`, radius md, focus ring global. Label above in `text-sm font-medium text-muted-foreground`. Error: border `danger` + message below in `text-xs text-danger`, `aria-describedby`. |
-| **Card** | `bg-surface rounded-lg border border-border shadow-card p-5`. Title row: `text-md font-semibold` + optional count in `text-muted-foreground tabular`. |
+| **Card** | `glass-card rounded-lg p-5` on the website (see Glass); `bg-surface border border-border shadow-card` in the extension. Title row: `text-md font-semibold` + optional count in `text-muted-foreground tabular`. |
 | **StatTile** | Card with label (`text-sm text-muted-foreground`), value (`text-2xl font-semibold tabular tracking-tight`), optional sub-line (`text-xs`, e.g. "of 48 applications"). `null` → `—` in `subtle-foreground`. |
 | **StatusBadge** | See Status colours. Interactive version (status select trigger) adds a chevron and opens a menu. |
 | **AttentionRow** | 48 px row: company (500) · role (muted), right side meta (`days waiting` tabular, `due today` in warning) and a `⋯` actions trigger. Hover `bg-surface-sunken`. |
@@ -188,7 +199,7 @@ States follow the design-system priority: disabled > loading > active > focus > 
 | **Table** | Container card with `overflow-hidden`; header `bg-surface-sunken text-xs uppercase tracking-wide text-muted-foreground`; rows 44 px, `border-b border-border`, hover `bg-surface-sunken`; company cell is the posting link (`target="_blank" rel="noopener noreferrer"`) with an external-link icon that appears on row hover. Sticky header. |
 | **Toolbar (list)** | Search input with leading search icon (`/` focuses it), source select, sort select. Filters apply instantly. |
 | **Status tabs (list)** | Below the toolbar: All plus one tab per status, each with a count pill of what search and source let through (`primary-soft` when selected, `surface-sunken` otherwise). Selected tab: `foreground` text and a 2 px `primary` underline on the `border` rule. ARIA tablist; ←/→, Home and End move and select, one tab stop. Switching is instant (no sliding indicator, rule 5); only the hover colour eases. Scrolls sideways on narrow screens with the selected tab kept in view. Kept in the URL as `?status=`. |
-| **Toast** | Bottom-right (bottom-centre on mobile), `surface-raised`, `shadow-popover`, radius lg, max 360 px. Used for edit failures ("Couldn't save — change undone") with a Retry action. Auto-dismiss 5 s, pause on hover. |
+| **Toast** | Bottom-right (bottom-centre on mobile), `glass-float`, `shadow-popover`, radius lg, max 360 px. Used for edit failures ("Couldn't save — change undone") with a Retry action. Auto-dismiss 5 s, pause on hover. |
 | **Banner** | Full-width inside content: `primary-soft` (info), `danger-soft` (schema mismatch / connection error) with icon, text, action link. |
 | **EmptyState** | Centred: 20 px icon in a 40 px `surface-sunken` circle, `text-md font-semibold` title, `text-sm text-muted-foreground` line, one action. |
 | **Skeleton** | `bg-surface-sunken rounded-md` blocks matching final layout sizes (prevents layout shift); shimmer is a slow 1.5 s opacity pulse 0.6↔1, disabled under reduced motion. |

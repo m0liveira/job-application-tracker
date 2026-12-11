@@ -16,7 +16,7 @@ export function Card({ title, count, action, hoverable, as: Heading = 'h2', clas
   return (
     <section
       {...rest}
-      className={`rounded-lg border border-border bg-surface p-(--card-padding) shadow-card ${hoverable ? 'transition-[box-shadow,translate] duration-(--ds-duration-base) ease-out hover:-translate-y-px hover:shadow-card-hover' : ''} ${className}`}
+      className={`rounded-lg glass-card p-(--card-padding) ${hoverable ? 'transition-[box-shadow,translate] duration-(--ds-duration-base) ease-out hover:-translate-y-px hover:shadow-glass-hover' : ''} ${className}`}
     >
       {(title || action) && (
         <div className="mb-4 flex min-h-(--button-height-sm) items-center justify-between gap-3">

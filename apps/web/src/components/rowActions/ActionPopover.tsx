@@ -53,7 +53,7 @@ export function ActionPopover({ title, onClose, children }: ActionPopoverProps) 
         // Tabbing out of the popover closes it; focus stays where the user sent it.
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) onClose(false);
       }}
-      className={`absolute right-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface-raised p-3 text-left shadow-popover transition-[opacity,scale] duration-(--ds-duration-fast) ease-out starting:scale-96 starting:opacity-0 ${
+      className={`absolute right-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border/60 glass-float p-3 text-left shadow-popover transition-[opacity,scale] duration-(--ds-duration-fast) ease-out starting:scale-96 starting:opacity-0 ${
         side === 'bottom' ? 'top-full mt-1 origin-top-right' : 'bottom-full mb-1 origin-bottom-right'
       }`}
     >

@@ -38,7 +38,7 @@ export function Shell({ onRefresh, refreshing = false, children }: ShellProps) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 h-14 shrink-0 border-b border-border bg-surface">
+      <header className="sticky top-0 z-40 h-14 shrink-0 border-b border-border/60 glass-float">
         <div className="mx-auto flex h-full max-w-300 items-center gap-1 px-4 sm:gap-6 md:px-6">
           <NavLink to="/" aria-label="Job Tracker, home" className="flex h-11 min-w-11 items-center rounded-md max-sm:justify-center md:h-8">
             <Wordmark compact />

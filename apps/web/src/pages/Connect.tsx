@@ -12,7 +12,7 @@ export function Connect() {
   return (
     <main className="flex min-h-dvh animate-page-in flex-col items-center justify-center gap-8 px-4 py-12">
       <Wordmark />
-      <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8">
+      <div className="w-full max-w-lg rounded-xl glass-card p-6 sm:p-8">
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance">Connect your sheet</h1>
         <p className="mt-3 text-base text-pretty text-muted-foreground">
           Your applications live in your own Google Sheet. Paste the Web app URL from the sheet's Apps Script

@@ -15,7 +15,7 @@ export interface HomeSectionProps {
 export function HomeSection({ id, title, intro, band = false, children }: HomeSectionProps) {
   const reveal = useReveal<HTMLDivElement>();
   return (
-    <section aria-labelledby={id} className={band ? 'border-y border-border bg-surface-sunken' : ''}>
+    <section aria-labelledby={id} className={band ? 'border-y border-border/60 bg-surface-sunken/60' : ''}>
       <div {...reveal} className="reveal mx-auto max-w-300 px-4 py-16 md:px-6 md:py-24">
         <div className="max-w-2xl">
           <h2 id={id} tabIndex={-1} className="scroll-target text-2xl leading-tight font-semibold tracking-tight text-balance outline-none">

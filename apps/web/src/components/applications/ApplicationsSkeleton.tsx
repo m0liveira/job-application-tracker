@@ -10,7 +10,7 @@ export function ApplicationsSkeleton({ cards }: { cards: boolean }) {
       {cards ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+            <div key={i} className="flex flex-col gap-3 rounded-lg glass-card p-4">
               <div className="flex items-start gap-2">
                 <div className="flex flex-1 flex-col gap-2 pt-2">
                   <Skeleton className="h-4 w-32" />
@@ -28,7 +28,7 @@ export function ApplicationsSkeleton({ cards }: { cards: boolean }) {
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-border bg-surface shadow-card">
+        <div className="rounded-lg glass-card">
           <div className="h-9.5 rounded-t-lg border-b border-border bg-surface-sunken" />
           {Array.from({ length: ROWS }, (_, i) => (
             <div key={i} className="flex h-13 items-center gap-6 border-b border-border px-4 last:border-b-0">

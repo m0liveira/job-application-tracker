@@ -160,7 +160,7 @@ export function Menu({ label, items, align = 'end', children }: MenuProps) {
           aria-hidden={!open || undefined}
           inert={!open}
           onKeyDown={onMenuKeyDown}
-          className={`absolute z-50 flex min-w-48 flex-col rounded-lg border border-border bg-surface-raised p-1 shadow-popover transition-[opacity,scale] ease-out ${position} ${origin} ${
+          className={`absolute z-50 flex min-w-48 flex-col rounded-lg border border-border/60 glass-float p-1 shadow-popover transition-[opacity,scale] ease-out ${position} ${origin} ${
             open
               ? 'scale-100 opacity-100 duration-(--ds-duration-fast) starting:scale-96 starting:opacity-0'
               : 'scale-96 opacity-0 duration-(--ds-duration-instant)'

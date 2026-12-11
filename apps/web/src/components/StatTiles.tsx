@@ -24,7 +24,7 @@ function Tile({ label, value, unit, decimals = 0, sub, countUp, className = '' }
     <div
       role="group"
       aria-labelledby={id}
-      className={`flex flex-col gap-2 rounded-lg border border-border bg-surface p-(--card-padding) shadow-card md:p-4 lg:p-(--card-padding) ${className}`}
+      className={`flex flex-col gap-2 rounded-lg glass-card p-(--card-padding) md:p-4 lg:p-(--card-padding) ${className}`}
     >
       <p id={id} className="text-sm text-muted-foreground">
         {label}
