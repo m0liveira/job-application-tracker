@@ -53,6 +53,7 @@ for (const mode of ['light', 'dark']) {
     page,
     'glass-card': over(rgba(get('glass-card')), page),
     glass: over(rgba(get('glass')), page),
+    'glass-popover': over(rgba(get('glass-popover')), page),
     band: over([...sunken.slice(0, 3), 0.6], page), // home page band: bg-surface-sunken/60
   };
   const glassPairs = [
@@ -60,6 +61,7 @@ for (const mode of ['light', 'dark']) {
     ['foreground', 'glass-card'], ['muted-foreground', 'glass-card'], ['primary', 'glass-card'],
     ['danger', 'glass-card'], ['success', 'glass-card'], ['warning', 'glass-card'],
     ['foreground', 'glass'], ['muted-foreground', 'glass'],
+    ['foreground', 'glass-popover'], ['muted-foreground', 'glass-popover'], ['danger', 'glass-popover'],
     ['foreground', 'band'], ['muted-foreground', 'band'], ['primary', 'band'],
   ];
   for (const [fg, layer] of glassPairs) {

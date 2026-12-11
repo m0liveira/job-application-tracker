@@ -52,7 +52,7 @@ export function ChartCard({ title, table, children, className = '', style }: Cha
 export function ChartTooltip({ active, title, lines }: { active?: boolean; title?: string; lines?: ReactNode[] }) {
   if (!active || !title) return null;
   return (
-    <div className="rounded-md border border-border/60 glass-float px-3 py-2 text-xs shadow-popover tabular">
+    <div className="rounded-md border border-border/60 glass-popover px-3 py-2 text-xs shadow-popover tabular">
       <p className="font-medium text-foreground">{title}</p>
       {lines?.map((l, i) => (
         <p key={i} className="text-muted-foreground">

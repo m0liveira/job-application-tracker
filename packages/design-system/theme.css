@@ -49,6 +49,7 @@
   --color-chart-muted: var(--ds-color-chart-muted);
   --color-chart-grid: var(--ds-color-chart-grid);
   --color-glass: var(--ds-color-glass);
+  --color-glass-popover: var(--ds-color-glass-popover);
   --color-glass-card: var(--ds-color-glass-card);
   --color-glass-border: var(--ds-color-glass-border);
   --color-ambient-1: var(--ds-color-ambient-1);
@@ -79,6 +80,7 @@
   --ease-in-out: var(--ds-ease-in-out);
   --ease-drawer: var(--ds-ease-drawer);
   --blur-glass: var(--ds-blur-glass);
+  --blur-popover: var(--ds-blur-popover);
   --duration-instant: var(--ds-duration-instant);
   --duration-fast: var(--ds-duration-fast);
   --duration-base: var(--ds-duration-base);
