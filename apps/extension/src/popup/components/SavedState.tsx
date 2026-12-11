@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { Draft } from '../draft';
-import { WEBSITE_URL } from '../config';
+import { DASHBOARD_URL } from '../config';
 import { ICON } from './ui';
 
 export function SavedState({ draft }: { draft: Draft }) {
@@ -21,7 +21,7 @@ export function SavedState({ draft }: { draft: Draft }) {
         )}
       </div>
       <a
-        href={WEBSITE_URL}
+        href={DASHBOARD_URL}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex h-(--button-height) items-center gap-2 rounded-md border border-border-strong bg-surface px-(--button-padding-x) text-base font-medium text-foreground transition-[scale,background-color] duration-(--ds-duration-fast) ease-out hover:bg-surface-sunken active:scale-(--button-press-scale)"
