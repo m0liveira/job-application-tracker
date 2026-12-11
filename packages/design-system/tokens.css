@@ -64,6 +64,7 @@
   --primitive-fontSize-xl: 1.5rem;
   --primitive-fontSize-2xl: 2rem;
   --primitive-fontSize-3xl: 2.5rem;
+  --primitive-fontSize-4xl: 3.5rem;
   --primitive-spacing-0: 0;
   --primitive-spacing-1: 0.25rem;
   --primitive-spacing-2: 0.5rem;
@@ -156,6 +157,7 @@
   --ds-text-xl: 1.5rem;
   --ds-text-2xl: 2rem;
   --ds-text-3xl: 2.5rem;
+  --ds-text-4xl: 3.5rem;
   --ds-duration-instant: 100ms;
   --ds-duration-fast: 150ms;
   --ds-duration-base: 200ms;

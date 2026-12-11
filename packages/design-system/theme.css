@@ -61,6 +61,7 @@
   --text-xl: var(--ds-text-xl);
   --text-2xl: var(--ds-text-2xl);
   --text-3xl: var(--ds-text-3xl);
+  --text-4xl: var(--ds-text-4xl);
   --shadow-card: var(--ds-shadow-card);
   --shadow-card-hover: var(--ds-shadow-card-hover);
   --shadow-popover: var(--ds-shadow-popover);
